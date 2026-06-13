@@ -2,9 +2,11 @@
 // Spec: specs/realistic-behaviour.spec
 namespace StubGateway.AcceptanceTests.RealisticBehaviour;
 
+[Feature("Replicate realistic third-party behaviour beyond a single static response")]
+[Rule("A stub can return different responses in a defined sequence")]
 public class AStubCanReturnDifferentResponsesInADefinedSequence
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("First call fails then succeeds for retry testing", skip: "Not yet implemented")]
     public Task FirstCallFailsThenSucceedsForRetryTesting()
     {
         // Given a stub for POST /charge is configured with responses in order:
@@ -19,7 +21,7 @@ public class AStubCanReturnDifferentResponsesInADefinedSequence
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("After the sequence is exhausted behaviour follows policy", skip: "Not yet implemented")]
     public Task AfterTheSequenceIsExhaustedBehaviourFollowsPolicy()
     {
         // Given a stub for GET /status has a two-response sequence and then policy "repeat last"
@@ -31,9 +33,11 @@ public class AStubCanReturnDifferentResponsesInADefinedSequence
     }
 }
 
+[Feature("Replicate realistic third-party behaviour beyond a single static response")]
+[Rule("A stub can introduce configurable response delay")]
 public class AStubCanIntroduceConfigurableResponseDelay
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Delay before responding", skip: "Not yet implemented")]
     public Task DelayBeforeResponding()
     {
         // Given a stub for GET /slow returns status 200 after a delay of 2 seconds
@@ -44,9 +48,11 @@ public class AStubCanIntroduceConfigurableResponseDelay
     }
 }
 
+[Feature("Replicate realistic third-party behaviour beyond a single static response")]
+[Rule("A stub can simulate connection-level or HTTP error behaviour")]
 public class AStubCanSimulateConnectionLevelOrHttpErrorBehaviour
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Return a server error status", skip: "Not yet implemented")]
     public Task ReturnAServerErrorStatus()
     {
         // Given a stub for GET /broken returns status 500 and body "upstream error"
@@ -57,7 +63,7 @@ public class AStubCanSimulateConnectionLevelOrHttpErrorBehaviour
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Close connection without a complete response when configured", skip: "Not yet implemented")]
     public Task CloseConnectionWithoutACompleteResponseWhenConfigured()
     {
         // Given a stub for GET /drop is configured to reset the connection without an HTTP response

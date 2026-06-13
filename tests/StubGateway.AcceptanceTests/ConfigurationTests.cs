@@ -2,9 +2,11 @@
 // Spec: specs/configuration.spec
 namespace StubGateway.AcceptanceTests.Configuration;
 
+[Feature("Prepare and reset configuration for repeatable test runs")]
+[Rule("The full stub configuration can be exported and imported")]
 public class TheFullStubConfigurationCanBeExportedAndImported
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Export captures all stubs", skip: "Not yet implemented")]
     public Task ExportCapturesAllStubs()
     {
         // Given stubs exist for GET /one and POST /two
@@ -14,7 +16,7 @@ public class TheFullStubConfigurationCanBeExportedAndImported
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Import restores behaviour", skip: "Not yet implemented")]
     public Task ImportRestoresBehaviour()
     {
         // Given an exported configuration file from a previous environment
@@ -25,9 +27,11 @@ public class TheFullStubConfigurationCanBeExportedAndImported
     }
 }
 
+[Feature("Prepare and reset configuration for repeatable test runs")]
+[Rule("Configuration can be reset to a known empty baseline")]
 public class ConfigurationCanBeResetToAKnownEmptyBaseline
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Clear all stubs and recordings", skip: "Not yet implemented")]
     public Task ClearAllStubsAndRecordings()
     {
         // Given stubs and recordings exist
@@ -40,9 +44,11 @@ public class ConfigurationCanBeResetToAKnownEmptyBaseline
     }
 }
 
+[Feature("Prepare and reset configuration for repeatable test runs")]
+[Rule("Invalid configuration is rejected without partial application")]
 public class InvalidConfigurationIsRejectedWithoutPartialApplication
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Reject stub with no response status", skip: "Not yet implemented")]
     public Task RejectStubWithNoResponseStatus()
     {
         // Given the operator submits a new stub with a path but no response status

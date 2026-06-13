@@ -2,9 +2,11 @@
 // Spec: specs/ci-and-parallel-runs.spec
 namespace StubGateway.AcceptanceTests.CiAndParallelRuns;
 
+[Feature("Use the double safely in CI and parallel test runs")]
+[Rule("Each test run can target an isolated namespace of configuration when required")]
 public class EachTestRunCanTargetAnIsolatedNamespaceOfConfigurationWhenRequired
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Isolated workspace", skip: "Not yet implemented")]
     public Task IsolatedWorkspace()
     {
         // Given workspace "checkout-tests" has stub GET /inventory returning body "in-stock"
@@ -18,9 +20,11 @@ public class EachTestRunCanTargetAnIsolatedNamespaceOfConfigurationWhenRequired
     }
 }
 
+[Feature("Use the double safely in CI and parallel test runs")]
+[Rule("The system does not call real third-party hosts for stubbed paths")]
 public class TheSystemDoesNotCallRealThirdPartyHostsForStubbedPaths
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("No outbound dependency for matched stubs", skip: "Not yet implemented")]
     public Task NoOutboundDependencyForMatchedStubs()
     {
         // Given a stub handles GET /external-api/status

@@ -2,9 +2,11 @@
 // Spec: specs/define-stubs.spec
 namespace StubGateway.AcceptanceTests.DefineStubs;
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("A stub is identified by how incoming requests are matched")]
 public class AStubIsIdentifiedByHowIncomingRequestsAreMatched
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Match by HTTP method and path", skip: "Not yet implemented")]
     public Task MatchByHttpMethodAndPath()
     {
         // Given the stub service is running on port 9090
@@ -16,7 +18,7 @@ public class AStubIsIdentifiedByHowIncomingRequestsAreMatched
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Different methods on the same path are distinct", skip: "Not yet implemented")]
     public Task DifferentMethodsOnTheSamePathAreDistinct()
     {
         // Given stubs are configured for GET /resource returning 200 and POST /resource returning 201
@@ -29,9 +31,11 @@ public class AStubIsIdentifiedByHowIncomingRequestsAreMatched
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Stubs can match query strings when specified")]
 public class StubsCanMatchQueryStringsWhenSpecified
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Match required query parameters", skip: "Not yet implemented")]
     public Task MatchRequiredQueryParameters()
     {
         // Given a stub matches GET /search?q=hello with response body "results-for-hello"
@@ -45,9 +49,11 @@ public class StubsCanMatchQueryStringsWhenSpecified
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Stubs can match request headers when specified")]
 public class StubsCanMatchRequestHeadersWhenSpecified
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Require an Authorization header", skip: "Not yet implemented")]
     public Task RequireAnAuthorizationHeader()
     {
         // Given a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
@@ -61,9 +67,11 @@ public class StubsCanMatchRequestHeadersWhenSpecified
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Stubs can match request body content when specified")]
 public class StubsCanMatchRequestBodyContentWhenSpecified
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Match JSON body", skip: "Not yet implemented")]
     public Task MatchJsonBody()
     {
         // Given a stub matches POST /webhook with body containing "event":"order.created" and response status 202
@@ -77,9 +85,11 @@ public class StubsCanMatchRequestBodyContentWhenSpecified
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Each stub defines a complete HTTP response")]
 public class EachStubDefinesACompleteHttpResponse
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Return status, headers, and body", skip: "Not yet implemented")]
     public Task ReturnStatusHeadersAndBody()
     {
         // Given a stub for GET /profile returns status 200, header Content-Type: application/json, and body {"id":1}
@@ -91,7 +101,7 @@ public class EachStubDefinesACompleteHttpResponse
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Return empty body", skip: "Not yet implemented")]
     public Task ReturnEmptyBody()
     {
         // Given a stub for DELETE /session/abc returns status 204 with no body
@@ -103,9 +113,11 @@ public class EachStubDefinesACompleteHttpResponse
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Unmatched requests are observable failures for tests")]
 public class UnmatchedRequestsAreObservableFailuresForTests
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("No stub configured", skip: "Not yet implemented")]
     public Task NoStubConfigured()
     {
         // Given the stub service is running on port 9090
@@ -118,9 +130,11 @@ public class UnmatchedRequestsAreObservableFailuresForTests
     }
 }
 
+[Feature("Define stubs that map requests to predetermined responses")]
+[Rule("Stubs can be added, updated, and removed without restarting the whole suite when the service stays up")]
 public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Add a stub while running", skip: "Not yet implemented")]
     public Task AddAStubWhileRunning()
     {
         // Given the stub service is running on port 9090
@@ -131,7 +145,7 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Update changes behaviour for subsequent requests", skip: "Not yet implemented")]
     public Task UpdateChangesBehaviourForSubsequentRequests()
     {
         // Given a stub for GET /rate returns status 200 and body "1.0"
@@ -142,7 +156,7 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Remove stops matching", skip: "Not yet implemented")]
     public Task RemoveStopsMatching()
     {
         // Given a stub exists for GET /temp

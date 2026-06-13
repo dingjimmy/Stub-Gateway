@@ -2,9 +2,11 @@
 // Spec: specs/record-traffic.spec
 namespace StubGateway.AcceptanceTests.RecordTraffic;
 
+[Feature("Record traffic for assertions in acceptance tests")]
+[Rule("Every received request can be recorded when recording is enabled")]
 public class EveryReceivedRequestCanBeRecordedWhenRecordingIsEnabled
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Record method, path, headers, and body", skip: "Not yet implemented")]
     public Task RecordMethodPathHeadersAndBody()
     {
         // Given recording is enabled
@@ -16,9 +18,11 @@ public class EveryReceivedRequestCanBeRecordedWhenRecordingIsEnabled
     }
 }
 
+[Feature("Record traffic for assertions in acceptance tests")]
+[Rule("Recordings are ordered by arrival time")]
 public class RecordingsAreOrderedByArrivalTime
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Multiple requests preserve order", skip: "Not yet implemented")]
     public Task MultipleRequestsPreserveOrder()
     {
         // Given recording is enabled
@@ -30,9 +34,11 @@ public class RecordingsAreOrderedByArrivalTime
     }
 }
 
+[Feature("Record traffic for assertions in acceptance tests")]
+[Rule("Recordings can be cleared between tests")]
 public class RecordingsCanBeClearedBetweenTests
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Reset recordings", skip: "Not yet implemented")]
     public Task ResetRecordings()
     {
         // Given recordings exist from previous requests
@@ -44,9 +50,11 @@ public class RecordingsCanBeClearedBetweenTests
     }
 }
 
+[Feature("Record traffic for assertions in acceptance tests")]
+[Rule("Recordings can be filtered for test assertions")]
 public class RecordingsCanBeFilteredForTestAssertions
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Filter by path", skip: "Not yet implemented")]
     public Task FilterByPath()
     {
         // Given recordings exist for GET /a and POST /b

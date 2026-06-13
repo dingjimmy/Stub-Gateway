@@ -2,9 +2,11 @@
 // Spec: specs/run-stub-service.spec
 namespace StubGateway.AcceptanceTests.RunStubService;
 
+[Feature("Run the stub service for acceptance tests")]
+[Rule("The service exposes a reachable HTTP endpoint for tests")]
 public class TheServiceExposesAReachableHttpEndpointForTests
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Start listening on a chosen port", skip: "Not yet implemented")]
     public Task StartListeningOnAChosenPort()
     {
         // Given no stub service is listening on port 9090
@@ -15,7 +17,7 @@ public class TheServiceExposesAReachableHttpEndpointForTests
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Report that the service is running", skip: "Not yet implemented")]
     public Task ReportThatTheServiceIsRunning()
     {
         // Given the stub service is running on port 9090
@@ -27,9 +29,11 @@ public class TheServiceExposesAReachableHttpEndpointForTests
     }
 }
 
+[Feature("Run the stub service for acceptance tests")]
+[Rule("The service can be stopped cleanly")]
 public class TheServiceCanBeStoppedCleanly
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Stop releases the port", skip: "Not yet implemented")]
     public Task StopReleasesThePort()
     {
         // Given the stub service is running on port 9090
@@ -41,9 +45,11 @@ public class TheServiceCanBeStoppedCleanly
     }
 }
 
+[Feature("Run the stub service for acceptance tests")]
+[Rule("Only one listener may bind to a given port at a time")]
 public class OnlyOneListenerMayBindToAGivenPortAtATime
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Second instance on same port is rejected", skip: "Not yet implemented")]
     public Task SecondInstanceOnSamePortIsRejected()
     {
         // Given the stub service is already running on port 9090

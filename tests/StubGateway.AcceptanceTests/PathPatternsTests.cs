@@ -2,9 +2,11 @@
 // Spec: specs/path-patterns.spec
 namespace StubGateway.AcceptanceTests.PathPatterns;
 
+[Feature("Support path patterns for services with variable identifiers")]
+[Rule("Stubs can match paths with placeholders")]
 public class StubsCanMatchPathsWithPlaceholders
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Single path segment variable", skip: "Not yet implemented")]
     public Task SinglePathSegmentVariable()
     {
         // Given a stub matches GET /users/{id} and returns status 200 with body "user:{id}"
@@ -15,7 +17,7 @@ public class StubsCanMatchPathsWithPlaceholders
         return Task.CompletedTask;
     }
 
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Multiple segments", skip: "Not yet implemented")]
     public Task MultipleSegments()
     {
         // Given a stub matches GET /accounts/{accountId}/orders/{orderId} returning status 200
@@ -26,9 +28,11 @@ public class StubsCanMatchPathsWithPlaceholders
     }
 }
 
+[Feature("Support path patterns for services with variable identifiers")]
+[Rule("More specific stubs take precedence over general patterns when both could match")]
 public class MoreSpecificStubsTakePrecedenceOverGeneralPatternsWhenBothCouldMatch
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Exact path wins over pattern", skip: "Not yet implemented")]
     public Task ExactPathWinsOverPattern()
     {
         // Given a stub for GET /users/99 returns body "special"

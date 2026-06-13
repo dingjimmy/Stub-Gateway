@@ -2,9 +2,11 @@
 // Spec: specs/management.spec
 namespace StubGateway.AcceptanceTests.Management;
 
+[Feature("Operate the system through a lightweight management experience")]
+[Rule("An operator can view all active stubs and the service status")]
 public class AnOperatorCanViewAllActiveStubsAndTheServiceStatus
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("List stubs", skip: "Not yet implemented")]
     public Task ListStubs()
     {
         // Given stubs exist for GET /health and POST /pay
@@ -16,9 +18,11 @@ public class AnOperatorCanViewAllActiveStubsAndTheServiceStatus
     }
 }
 
+[Feature("Operate the system through a lightweight management experience")]
+[Rule("An operator can create and edit stubs without hand-editing raw HTTP traffic")]
 public class AnOperatorCanCreateAndEditStubsWithoutHandEditingRawHttpTraffic
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Create stub via management interface", skip: "Not yet implemented")]
     public Task CreateStubViaManagementInterface()
     {
         // Given the stub service is running on port 9090
@@ -30,9 +34,11 @@ public class AnOperatorCanCreateAndEditStubsWithoutHandEditingRawHttpTraffic
     }
 }
 
+[Feature("Operate the system through a lightweight management experience")]
+[Rule("Management actions intended for automation expose the same outcomes as the UI")]
 public class ManagementActionsIntendedForAutomationExposeTheSameOutcomesAsTheUi
 {
-    [Fact(Skip = "Not yet implemented")]
+    [Example("Configure via management API", skip: "Not yet implemented")]
     public Task ConfigureViaManagementApi()
     {
         // Given the stub service exposes a management API

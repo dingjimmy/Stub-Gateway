@@ -41,6 +41,12 @@ This lets acceptance tests run without depending on real external HTTP services.
 
 Each area below summarises the requirement. Detailed rules and Gherkin scenarios live in the linked spec file.
 
+### Distribution
+
+The service must be distributed as a container image so that it can be pulled and run in any environment without additional installation steps.
+
+**Spec:** [`specs/distribution.spec`](../specs/distribution.spec)
+
 ### Run the stub service
 
 The service must start and stop cleanly, expose a reachable HTTP endpoint for tests, report running status including base URL, and reject a second listener on the same port without disrupting the existing one.
@@ -93,7 +99,7 @@ Test runs can target an isolated workspace of configuration when required (for e
 
 ## Non-functional requirements
 
-These expectations are observable in test and operations, not internal design targets.
+These expectationsare observable in test and operations, not internal design targets.
 
 | Concern | Requirement |
 |---------|-------------|
@@ -118,6 +124,7 @@ Unless added in a later version:
 
 | Spec file | Feature |
 |-----------|---------|
+| [`distribution.spec`](../specs/distribution.spec) | Distribute the service as a container image |
 | [`run-stub-service.spec`](../specs/run-stub-service.spec) | Run the stub service for acceptance tests |
 | [`define-stubs.spec`](../specs/define-stubs.spec) | Define stubs that map requests to predetermined responses |
 | [`path-patterns.spec`](../specs/path-patterns.spec) | Support path patterns for services with variable identifiers |

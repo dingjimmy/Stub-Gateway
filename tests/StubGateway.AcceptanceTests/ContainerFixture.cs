@@ -44,7 +44,7 @@ public sealed class ContainerFixture : IAsyncLifetime
 
         await RunOrThrowAsync(["run", "-d", "--name", containerName, "-p", $"{hostPort}:{ContainerPort}", _imageTag], _repositoryRoot);
 
-        return new RunningContainer(containerName, new Uri($"http://127.0.0.1:{hostPort}/health"));
+        return new RunningContainer(this, containerName, new Uri($"http://127.0.0.1:{hostPort}/health"));
     }
 
     public async Task RemoveContainerAsync(string containerName)
@@ -193,7 +193,36 @@ public sealed class ContainerFixture : IAsyncLifetime
         throw new Xunit.Sdk.XunitException("Could not locate repository root containing StubGateway.slnx.");
     }
 
-    public sealed record RunningContainer(string Name, Uri HealthUri);
+    /// <summary>
+    /// Represents a started test container and ensures it is removed when disposed.
+    /// </summary>
+    public sealed class RunningContainer : IAsyncDisposable
+    {
+        private readonly ContainerFixture _fixture;
+        private bool _disposed;
+
+        internal RunningContainer(ContainerFixture fixture, string name, Uri healthUri)
+        {
+            _fixture = fixture;
+            Name = name;
+            HealthUri = healthUri;
+        }
+
+        public string Name { get; }
+
+        public Uri HealthUri { get; }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            await _fixture.RemoveContainerAsync(Name);
+        }
+    }
 
     private sealed record CommandResult(int ExitCode, string StdOut, string StdErr);
 }

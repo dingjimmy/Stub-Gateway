@@ -33,10 +33,9 @@ public class ServiceRunsAsAContainerImage : IClassFixture<ContainerFixture>
 
         // When a health check is performed
         using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-        var (isHealthy, responseBody) = await _fixture.WaitForHealthResponseAsync(httpClient, container.HealthUri, TimeSpan.FromSeconds(30));
+        var responseBody = await httpClient.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
         // Then the container reports a healthy status
-        Assert.True(isHealthy, $"Expected health endpoint at {container.HealthUri} to return 200 OK.");
         Assert.Equal("healthy", responseBody);
     }
 }

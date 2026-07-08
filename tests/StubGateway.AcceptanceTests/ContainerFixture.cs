@@ -70,47 +70,6 @@ public sealed class ContainerFixture : IAsyncLifetime
         return false;
     }
 
-    public async Task<(bool IsHealthy, string Body)> WaitForHealthResponseAsync(HttpClient httpClient, Uri healthUri, TimeSpan timeout)
-    {
-        var deadline = DateTime.UtcNow + timeout;
-        var body = string.Empty;
-        Exception? lastTransportException = null;
-
-        while (DateTime.UtcNow < deadline)
-        {
-            try
-            {
-                using var response = await httpClient.GetAsync(healthUri);
-                body = await response.Content.ReadAsStringAsync();
-                lastTransportException = null;
-
-                if (response.StatusCode == HttpStatusCode.OK)
-                {
-                    return (true, body.Trim());
-                }
-            }
-            catch (HttpRequestException exception)
-            {
-                lastTransportException = exception;
-            }
-            catch (TaskCanceledException exception)
-            {
-                lastTransportException = exception;
-            }
-
-            await Task.Delay(250);
-        }
-
-        if (lastTransportException is not null)
-        {
-            throw new Xunit.Sdk.XunitException(
-                $"Health endpoint {healthUri} was not reachable within {timeout.TotalSeconds:0}s. " +
-                $"Last transport error: {lastTransportException.Message}");
-        }
-
-        return (false, body.Trim());
-    }
-
     private async Task<CommandResult> RunOrThrowAsync(string[] arguments, string workingDirectory)
     {
         var result = await RunAsync(_runtime, arguments, workingDirectory);

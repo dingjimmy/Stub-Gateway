@@ -7,7 +7,7 @@ Feature: Distribute the service as a container image
       When the operator runs the image
       Then the container should start without errors
 
-    Example: Container image responds to health checks
+    Example: Container is live after startup
       Given a container running the stub gateway is started
-      When a health check is performed
-      Then the container reports a healthy status 
+      When the operator inspects the container health state
+      Then the container is reported as live

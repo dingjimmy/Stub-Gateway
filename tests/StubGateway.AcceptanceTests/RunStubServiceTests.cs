@@ -17,12 +17,12 @@ public class TheServiceExposesAReachableHttpEndpointForTests
         return Task.CompletedTask;
     }
 
-    [Example("Report that the service is running", skip: "Not yet implemented")]
-    public Task ReportThatTheServiceIsRunning()
+    [Example("Service reports readiness for test traffic", skip: "Not yet implemented")]
+    public Task ServiceReportsReadinessForTestTraffic()
     {
         // Given the stub service is running on port 9090
         // When the operator asks for the service status
-        // Then the status indicates the service is running
+        // Then the status indicates the service is ready
         // And the status includes the base URL http://localhost:9090
 
         return Task.CompletedTask;
@@ -39,7 +39,7 @@ public class TheServiceCanBeStoppedCleanly
         // Given the stub service is running on port 9090
         // When the operator stops the stub service
         // Then HTTP clients cannot connect to http://localhost:9090
-        // And the status indicates the service is not running
+        // And the status indicates the service is not ready
 
         return Task.CompletedTask;
     }

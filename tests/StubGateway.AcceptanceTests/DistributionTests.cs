@@ -25,17 +25,17 @@ public class ServiceRunsAsAContainerImage : IClassFixture<ContainerFixture>
         Assert.True(isRunning, "Expected the container to remain in the running state after start.");
     }
 
-    [Example("Container image responds to health checks")]
-    public async Task ContainerImageRespondsToHealthChecks()
+    [Example("Container is live after startup")]
+    public async Task ContainerIsLiveAfterStartup()
     {
         // Given a container running the stub gateway is started
         await using var container = await _fixture.StartContainerAsync();
 
-        // When a health check is performed
+        // When the operator inspects the container health state
         using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
         var responseBody = await httpClient.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        // Then the container reports a healthy status
+        // Then the container is reported as live
         Assert.Equal("healthy", responseBody);
     }
 }

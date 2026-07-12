@@ -8,10 +8,10 @@ Feature: Run the stub service for acceptance tests
       Then HTTP clients can connect to http://localhost:9090
       And requests to configured paths receive configured responses
 
-    Example: Report that the service is running
+    Example: Service reports readiness for test traffic
       Given the stub service is running on port 9090
       When the operator asks for the service status
-      Then the status indicates the service is running
+      Then the status indicates the service is ready
       And the status includes the base URL http://localhost:9090
 
   Rule: The service can be stopped cleanly
@@ -20,7 +20,7 @@ Feature: Run the stub service for acceptance tests
       Given the stub service is running on port 9090
       When the operator stops the stub service
       Then HTTP clients cannot connect to http://localhost:9090
-      And the status indicates the service is not running
+      And the status indicates the service is not ready
 
   Rule: Only one listener may bind to a given port at a time
 

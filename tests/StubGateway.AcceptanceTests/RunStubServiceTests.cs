@@ -1,12 +1,12 @@
 // Feature: Run the stub service for acceptance tests
 // Spec: specs/run-stub-service.spec
-using System.Net;
 using System.Text.Json;
 
 namespace StubGateway.AcceptanceTests.RunStubService;
 
 [Feature("Run the stub service for acceptance tests")]
 [Rule("The service exposes a reachable HTTP endpoint for tests")]
+[Collection("RunStubService")]
 public class TheServiceExposesAReachableHttpEndpointForTests : IClassFixture<ContainerFixture>
 {
     private readonly ContainerFixture _fixture;
@@ -55,22 +55,37 @@ public class TheServiceExposesAReachableHttpEndpointForTests : IClassFixture<Con
 
 [Feature("Run the stub service for acceptance tests")]
 [Rule("The service can be stopped cleanly")]
-public class TheServiceCanBeStoppedCleanly
+[Collection("RunStubService")]
+public class TheServiceCanBeStoppedCleanly : IClassFixture<ContainerFixture>
 {
-    [Example("Stop releases the port", skip: "Not yet implemented")]
-    public Task StopReleasesThePort()
+    private readonly ContainerFixture _fixture;
+
+    public TheServiceCanBeStoppedCleanly(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Stop releases the port")]
+    public async Task StopReleasesThePort()
     {
         // Given the stub service is running on port 9090
+        var container = await _fixture.StartContainerAsync(9090);
+        var statusUri = new Uri("http://127.0.0.1:9090/status");
+
         // When the operator stops the stub service
+        await container.DisposeAsync();
+
         // Then HTTP clients cannot connect to http://localhost:9090
         // And the status indicates the service is not ready
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        Assert.False(await httpClient.IsReachableAsync(statusUri));
 
-        return Task.CompletedTask;
     }
 }
 
 [Feature("Run the stub service for acceptance tests")]
 [Rule("Only one listener may bind to a given port at a time")]
+[Collection("RunStubService")]
 public class OnlyOneListenerMayBindToAGivenPortAtATime
 {
     [Example("Second instance on same port is rejected", skip: "Not yet implemented")]

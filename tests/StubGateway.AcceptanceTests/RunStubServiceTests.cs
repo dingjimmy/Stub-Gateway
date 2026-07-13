@@ -4,17 +4,31 @@ namespace StubGateway.AcceptanceTests.RunStubService;
 
 [Feature("Run the stub service for acceptance tests")]
 [Rule("The service exposes a reachable HTTP endpoint for tests")]
-public class TheServiceExposesAReachableHttpEndpointForTests
+public class TheServiceExposesAReachableHttpEndpointForTests : IClassFixture<ContainerFixture>
 {
-    [Example("Start listening on a chosen port", skip: "Not yet implemented")]
-    public Task StartListeningOnAChosenPort()
+    private readonly ContainerFixture _fixture;
+
+    public TheServiceExposesAReachableHttpEndpointForTests(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Start listening on a chosen port")]
+    public async Task StartListeningOnAChosenPort()
     {
         // Given no stub service is listening on port 9090
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+        var healthUri = new Uri("http://127.0.0.1:9090/health");
+        var wasReachableBeforeStart = await httpClient.IsReachableAsync(healthUri);
+        Assert.False(wasReachableBeforeStart, "Expected no service to be reachable on port 9090 before starting the stub service.");
+
         // When the operator starts the stub service on port 9090
+        await using var container = await _fixture.StartContainerAsync(9090);
+
         // Then HTTP clients can connect to http://localhost:9090
         // And requests to configured paths receive configured responses
-
-        return Task.CompletedTask;
+        var responseBody = await httpClient.WaitForOkResponseBodyAsync(healthUri, TimeSpan.FromSeconds(10));
+        Assert.Equal("healthy", responseBody);
     }
 
     [Example("Service reports readiness for test traffic", skip: "Not yet implemented")]

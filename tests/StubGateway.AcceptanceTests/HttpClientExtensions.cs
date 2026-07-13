@@ -4,6 +4,23 @@ namespace StubGateway.AcceptanceTests;
 
 public static class HttpClientExtensions
 {
+    public static async Task<bool> IsReachableAsync(this HttpClient httpClient, Uri requestUri)
+    {
+        try
+        {
+            using var response = await httpClient.GetAsync(requestUri);
+            return response.IsSuccessStatusCode;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+        catch (TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
     public static async Task<string> WaitForOkResponseBodyAsync(this HttpClient httpClient, Uri requestUri, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;

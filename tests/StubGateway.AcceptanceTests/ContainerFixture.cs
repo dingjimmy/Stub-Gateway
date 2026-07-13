@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.ComponentModel;
 using System.Net;
 
 namespace StubGateway.AcceptanceTests;
@@ -37,14 +38,14 @@ public sealed class ContainerFixture : IAsyncLifetime
         await RunOrThrowAsync(["rmi", _imageTag], _repositoryRoot);
     }
 
-    public async Task<RunningContainer> StartContainerAsync()
+    public async Task<RunningContainer> StartContainerAsync(int? hostPort = null)
     {
-        var hostPort = GetFreeTcpPort();
+        var selectedHostPort = hostPort ?? GetFreeTcpPort();
         var containerName = $"stub-gateway-dist-{Guid.NewGuid():N}";
 
-        await RunOrThrowAsync(["run", "-d", "--name", containerName, "-p", $"{hostPort}:{ContainerPort}", _imageTag], _repositoryRoot);
+        await RunOrThrowAsync(["run", "-d", "--name", containerName, "-p", $"{selectedHostPort}:{ContainerPort}", _imageTag], _repositoryRoot);
 
-        return new RunningContainer(this, containerName, new Uri($"http://127.0.0.1:{hostPort}/health"));
+        return new RunningContainer(this, containerName, new Uri($"http://127.0.0.1:{selectedHostPort}/health"));
     }
 
     public async Task RemoveContainerAsync(string containerName)
@@ -89,14 +90,15 @@ public sealed class ContainerFixture : IAsyncLifetime
     {
         foreach (var candidate in new[] { "podman", "docker" })
         {
-            var version = await RunAsync(candidate, ["--version"], Environment.CurrentDirectory);
-            if (version.ExitCode == 0)
+            var info = await RunAsync(candidate, ["info"], Environment.CurrentDirectory);
+            if (info.ExitCode == 0)
             {
                 return candidate;
             }
         }
 
-        throw new Xunit.Sdk.XunitException("Podman or Docker is required to run distribution acceptance tests.");
+        throw new Xunit.Sdk.XunitException(
+            "A running Podman or Docker runtime is required to run container acceptance tests.");
     }
 
     private static async Task<CommandResult> RunAsync(string fileName, string[] arguments, string workingDirectory)
@@ -115,7 +117,14 @@ public sealed class ContainerFixture : IAsyncLifetime
         }
 
         using var process = new Process { StartInfo = processStartInfo };
-        process.Start();
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception exception)
+        {
+            return new CommandResult(127, string.Empty, exception.Message);
+        }
 
         var standardOutputTask = process.StandardOutput.ReadToEndAsync();
         var standardErrorTask = process.StandardError.ReadToEndAsync();

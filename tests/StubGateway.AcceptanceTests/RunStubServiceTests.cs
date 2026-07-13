@@ -86,16 +86,36 @@ public class TheServiceCanBeStoppedCleanly : IClassFixture<ContainerFixture>
 [Feature("Run the stub service for acceptance tests")]
 [Rule("Only one listener may bind to a given port at a time")]
 [Collection("RunStubService")]
-public class OnlyOneListenerMayBindToAGivenPortAtATime
+public class OnlyOneListenerMayBindToAGivenPortAtATime : IClassFixture<ContainerFixture>
 {
-    [Example("Second instance on same port is rejected", skip: "Not yet implemented")]
-    public Task SecondInstanceOnSamePortIsRejected()
+    private readonly ContainerFixture _fixture;
+
+    public OnlyOneListenerMayBindToAGivenPortAtATime(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Second instance on same port is rejected")]
+    public async Task SecondInstanceOnSamePortIsRejected()
     {
         // Given the stub service is already running on port 9090
-        // When the operator attempts to start another stub service on port 9090
-        // Then the start attempt fails with a clear error
-        // And the existing service on port 9090 continues to accept requests
+        await using var firstContainer = await _fixture.StartContainerAsync(9090);
 
-        return Task.CompletedTask;
+        // When the operator attempts to start another stub service on port 9090
+        var exception = await Assert.ThrowsAsync<Xunit.Sdk.XunitException>(async () => 
+        {
+            await using var secondContainer = await _fixture.StartContainerAsync(9090);
+        });
+
+        // Then the start attempt fails with a clear error
+        Assert.Contains("Command failed", exception.Message);
+        Assert.Contains("9090", exception.Message);
+
+        // And the existing service on port 9090 continues to accept requests
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        var responseBody = await httpClient.WaitForOkResponseBodyAsync(new Uri("http://127.0.0.1:9090/status"), TimeSpan.FromSeconds(10));
+        using var json = JsonDocument.Parse(responseBody);
+        Assert.True(json.RootElement.GetProperty("ready").GetBoolean());
+        Assert.Equal("http://localhost:9090", json.RootElement.GetProperty("baseUrl").GetString());
     }
 }

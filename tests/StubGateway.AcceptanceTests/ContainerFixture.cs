@@ -43,7 +43,21 @@ public sealed class ContainerFixture : IAsyncLifetime
         var selectedHostPort = hostPort ?? GetFreeTcpPort();
         var containerName = $"stub-gateway-dist-{Guid.NewGuid():N}";
 
-        await RunOrThrowAsync(["run", "-d", "--name", containerName, "-p", $"{selectedHostPort}:{ContainerPort}", _imageTag], _repositoryRoot);
+        await RunOrThrowAsync(
+            [
+                "run",
+                "-d",
+                "--name",
+                containerName,
+                "-e",
+                // The service can listen on an internal port while reporting a different
+                // public-facing base URL in /status.
+                $"STUB_BASE_URL=http://localhost:{selectedHostPort}",
+                "-p",
+                $"{selectedHostPort}:{ContainerPort}",
+                _imageTag
+            ],
+            _repositoryRoot);
 
         return new RunningContainer(this, containerName, new Uri($"http://127.0.0.1:{selectedHostPort}/health"));
     }

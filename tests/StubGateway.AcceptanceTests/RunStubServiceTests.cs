@@ -1,5 +1,8 @@
 // Feature: Run the stub service for acceptance tests
 // Spec: specs/run-stub-service.spec
+using System.Net;
+using System.Text.Json;
+
 namespace StubGateway.AcceptanceTests.RunStubService;
 
 [Feature("Run the stub service for acceptance tests")]
@@ -31,15 +34,22 @@ public class TheServiceExposesAReachableHttpEndpointForTests : IClassFixture<Con
         Assert.Equal("healthy", responseBody);
     }
 
-    [Example("Service reports readiness for test traffic", skip: "Not yet implemented")]
-    public Task ServiceReportsReadinessForTestTraffic()
+    [Example("Service reports readiness for test traffic")]
+    public async Task ServiceReportsReadinessForTestTraffic()
     {
         // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync(9090);
+
         // When the operator asks for the service status
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        var responseBody = await httpClient.WaitForOkResponseBodyAsync(new Uri("http://127.0.0.1:9090/status"), TimeSpan.FromSeconds(10));
+
         // Then the status indicates the service is ready
         // And the status includes the base URL http://localhost:9090
+        using var json = JsonDocument.Parse(responseBody);
+        Assert.True(json.RootElement.GetProperty("ready").GetBoolean());
+        Assert.Equal("http://localhost:9090", json.RootElement.GetProperty("baseUrl").GetString());
 
-        return Task.CompletedTask;
     }
 }
 

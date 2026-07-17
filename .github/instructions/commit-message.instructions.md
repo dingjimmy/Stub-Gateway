@@ -15,7 +15,10 @@ Header format:
 
 Rules:
 - Use lowercase type.
-- Keep description concise and imperative.
+- Use active imperative voice in the description (for example: "add", "fix", "update"), and keep it concise.
+- Prefer describing user-visible behavior changes over internal implementation details, unless those details are integral to understanding the change.
+- Use the language (e.g. terminology, wording) of the problem domain.
+- If terms are ambiguous or conflicting, ask the user to clarify before drafting the commit message.
 - Optional body and footer may be included when helpful.
 - Use `BREAKING CHANGE:` in footer for breaking changes.
 - This repository does not use commit scopes. Prefer the no-scope form: `<type>: <description>`.

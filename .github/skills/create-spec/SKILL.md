@@ -40,7 +40,7 @@ The generated `.spec` file **must**:
 
 - Be valid Gherkin: a single `Feature:` line, one or more `Rule:` blocks, and one or more `Example:` blocks under each rule. (Use `Example:` rather than `Scenario:` to align with Gherkin 6+ Rule/Example syntax.)
 - Use **domain language** shared with the user, product, and test stakeholders. Reuse terminology from `docs/requirements.md` verbatim where it applies.
-- Describe **observable behaviour** — Given/When/Then must reference what an external observer (a user, a client, an operator, a test) can see or do. Never reference internal state, classes, modules, or implementation steps.
+- Describe **observable behaviour** using **declarative-style Gherkin** — Given/When/Then must reference what an external observer (a user, a client, an operator, a test) can see or do. Never reference internal state, classes, modules, or implementation steps.
 - Be **technology-agnostic** in wording wherever the requirement is. Concrete protocol details (HTTP status codes, JSON bodies, URLs, header names) are acceptable *only* when they are themselves the externally observable contract — not as an implementation hint. If unsure, prefer domain wording (e.g. "the order is rejected" rather than "returns 400").
 - Treat each `Rule:` as **one** piece of business logic. If a rule needs the word "and" to describe two distinct behaviours, split it into two rules.
 - Give each rule **at least one concrete `Example:`** (Specification by Example). Prefer two or three when the rule has meaningful variation, boundary conditions, or both positive and negative cases.
@@ -54,6 +54,7 @@ The generated `.spec` file **must not**:
 - Mix rules from different capability areas — one capability per spec file.
 - Include rules without examples, or examples that don't tie to a stated rule.
 - Reference internal implementation: function names, database tables, class hierarchies, frameworks, file paths, design patterns, etc.
+- Use step-by-step procedural flows that describe **how** the user or system clicks, calls, or navigates through implementation-shaped actions (aka **imperative-style Gherkin**).
 - Invent rules or examples the user did not state, imply, or confirm. If you spot a missing case, **ask** rather than fabricate.
 - Include task lists, acceptance-criteria checkboxes, owners, or status. The file is pure Gherkin.
 
@@ -105,28 +106,27 @@ Feature: Move orders through fulfilment statuses
   Rule: Orders progress through a fixed sequence of statuses
 
     Example: A new order starts as received
-      Given an operator records an order for customer "Alice Brown" with one line item
+      Given customer "Alice Brown" is ordering an item
+      When the order is placed
       Then the order's status is "received"
 
     Example: An order advances one step at a time
-      Given an order in status "received"
-      When the operator marks it as "picked"
+      Given an order for customer "Alice Brown" in status "received"
+      When the order is picked
       Then the order's status is "picked"
-      When the operator marks it as "packed"
-      Then the order's status is "packed"
 
   Rule: Only forward transitions between adjacent statuses are allowed
 
     Example: Skipping a status is rejected
       Given an order in status "received"
-      When the operator tries to mark it as "shipped"
+      When the order is shipped
       Then the change is rejected
-      And the operator sees a message that the order must be picked and packed first
+      And the error-message is that the order must be picked and packed first
       And the order's status is still "received"
 
     Example: Going backwards is rejected
       Given an order in status "packed"
-      When the operator tries to mark it as "received"
+      When the order is marked as "received"
       Then the change is rejected
       And the order's status is still "packed"
 
@@ -134,7 +134,7 @@ Feature: Move orders through fulfilment statuses
 
     Example: The last-updated time advances on each transition
       Given an order in status "received" last updated at 10:00
-      When the operator marks it as "picked" at 10:05
+      When the order is picked at 10:05
       Then the order's status is "picked"
       And the order's last-updated time is 10:05
 
@@ -142,7 +142,7 @@ Feature: Move orders through fulfilment statuses
 
     Example: A shipped order cannot be advanced further
       Given an order in status "shipped"
-      When the operator tries to mark it as any other status
+      When the order is changed to another status
       Then the change is rejected
       And the order's status is still "shipped"
 ````
@@ -224,6 +224,7 @@ Before writing the file, verify:
 - [ ] Every example uses real, named data — no placeholders like `<value>` or "some input".
 - [ ] Every Given/When/Then references something externally observable; no internal implementation leaks.
 - [ ] Domain language is consistent with `docs/requirements.md` and across rules.
+- [ ] Examples are declarative and intent-first (the **what**), not imperative or procedure-first (the **how**).
 - [ ] Indentation and blank-line conventions match the *Required structure*.
 - [ ] If amending: existing slugs and Feature line preserved unless the user asked otherwise; deprecated rules are marked, not silently deleted; destructive changes were confirmed.
 - [ ] You asked the user about every material ambiguity you could not resolve from their input.

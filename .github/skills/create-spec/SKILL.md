@@ -1,8 +1,8 @@
 ---
-mode: agent
-description: Create or amend a Gherkin .spec file for a single capability area, following Specification by Example. Each rule is one piece of business logic; each example is a concrete scenario that illustrates it. Companion to /create-requirements in the Agent-First workflow.
+name: create-spec
+description: "Create or amend a Gherkin .spec file for a single capability area, following Specification by Example. Each rule is one piece of business logic; each example is a concrete scenario that illustrates it. Companion to /create-requirements in the Agent-First workflow."
+disable-model-invocation: true
 ---
-
 # Create Spec
 
 You are helping the user produce a **`specs/<slug>.spec`** file — the second artefact in the Agent-First / Agent-Enhanced development workflow. Each spec captures one capability area from `docs/requirements.md` as executable Gherkin: a `Feature`, a set of `Rule`s, and concrete `Example`s that demonstrate each rule.

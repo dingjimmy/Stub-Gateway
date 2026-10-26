@@ -1,8 +1,8 @@
 ---
-mode: agent
-description: Create a .NET xUnit acceptance test project from spec files, with one test per Example grouped by Rule, using custom Feature/Rule/Example attributes. Step 3 of the Agent-First workflow. Use when creating acceptance tests, scaffolding tests from specs, or generating skipped test stubs from Gherkin.
+name: create-acceptance-tests
+description: "Create a .NET xUnit acceptance test project from spec files, with one test per Example grouped by Rule, using custom Feature/Rule/Example attributes. Step 3 of the Agent-First workflow. Use when creating acceptance tests, scaffolding tests from specs, or generating skipped test stubs from Gherkin."
+disable-model-invocation: true
 ---
-
 # Create Acceptance Tests
 
 You are helping the user produce a scaffolded acceptance test project from `specs/*.spec` files — the third artefact in the Agent-First / Agent-Enhanced development workflow.

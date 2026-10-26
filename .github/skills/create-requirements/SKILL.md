@@ -1,8 +1,8 @@
 ---
-mode: agent
-description: Create or amend a high-level requirements.md from a project summary and a list of high-level requirements, following the Agent-First workflow conventions. Supports adding, changing, and deprecating capabilities in an existing document.
+name: create-requirements
+description: "Create or amend a high-level requirements.md from a project summary and a list of high-level requirements, following the Agent-First workflow conventions. Supports adding, changing, and deprecating capabilities in an existing document."
+disable-model-invocation: true
 ---
-
 # Create Requirements
 
 You are helping the user produce **`docs/requirements.md`** — the first artefact in the Agent-First / Agent-Enhanced development workflow. It is a high-level requirements document that states **what** the system must do. Detailed observable behaviour will later be expressed as Gherkin scenarios in `specs/*.spec`; this document does not contain those scenarios, only the capability map that points to them.

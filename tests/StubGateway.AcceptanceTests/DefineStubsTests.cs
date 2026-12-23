@@ -1,21 +1,47 @@
 // Feature: Define stubs that map requests to predetermined responses
 // Spec: specs/define-stubs.spec
+using System.Net;
+using System.Net.Http.Json;
+
 namespace StubGateway.AcceptanceTests.DefineStubs;
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("A stub is identified by how incoming requests are matched")]
-public class AStubIsIdentifiedByHowIncomingRequestsAreMatched
+public class AStubIsIdentifiedByHowIncomingRequestsAreMatched : IClassFixture<ContainerFixture>
 {
-    [Example("Match by HTTP method and path", skip: "Not yet implemented")]
-    public Task MatchByHttpMethodAndPath()
+    private readonly ContainerFixture _fixture;
+
+    public AStubIsIdentifiedByHowIncomingRequestsAreMatched(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Match by HTTP method and path")]
+    public async Task MatchByHttpMethodAndPath()
     {
         // Given the stub service is running on port 9090
-        // And a stub is configured for GET /payments/123 with response status 200 and body "paid"
-        // When a client sends GET http://localhost:9090/payments/123
-        // Then the client receives HTTP status 200
-        // And the response body is "paid"
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // And a stub is configured for GET /payments/123 with response status 200 and body "paid"
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/payments/123",
+            status = 200,
+            body = "paid"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends GET http://localhost:9090/payments/123
+        using var response = await client.GetAsync("/payments/123");
+
+        // Then the client receives HTTP status 200
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // And the response body is "paid"
+        Assert.Equal("paid", await response.Content.ReadAsStringAsync());
     }
 
     [Example("Different methods on the same path are distinct", skip: "Not yet implemented")]

@@ -10,7 +10,7 @@ This repository is **specification-first**: behaviour is defined in BDD form bef
 |------|---------|
 | `docs/requirements.md` | High-level requirements, scope, and capability map |
 | `specs/` | Gherkin spec files (`.spec`) with rules and executable scenarios |
-| `src/` | Application implementation (to be added) |
+| `src/` | Application implementation and container build |
 
 ## Working with the spec
 
@@ -20,4 +20,19 @@ This repository is **specification-first**: behaviour is defined in BDD form bef
 
 ## Status
 
-Specification and Gherkin spec files are in place. Runtime implementation is not started.
+The containerized service exposes `/health`, `/status`, and an initial in-memory stub API.
+See [project status](docs/project-status.md) for implemented and pending scenarios.
+
+Create a static stub while the service is running:
+
+```sh
+curl -i http://localhost:9090/__admin/stubs \
+  -H 'Content-Type: application/json' \
+  -d '{"method":"GET","path":"/payments/123","status":200,"body":"paid"}'
+curl -i http://localhost:9090/payments/123
+```
+
+Registration returns `201 Created` with a `Location` for the stub, `400` for invalid
+input, or `409` if the method and path are already configured. Stubs are held in memory
+and lost on restart. `/health`, `/status`, and `/__admin` paths are reserved.
+Request matching by query, headers, body, and path patterns is not yet implemented.

@@ -1,5 +1,8 @@
+using StubGateway;
+
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://0.0.0.0:8080");
+builder.Services.AddSingleton<IStubService, StubService>();
 
 var app = builder.Build();
 
@@ -13,5 +16,7 @@ app.MapGet(
         var baseUrl = Environment.GetEnvironmentVariable("STUB_BASE_URL") ?? "http://localhost:8080";
         return Results.Json(new { ready = true, baseUrl });
     });
+
+app.MapStubEndpoints();
 
 app.Run();

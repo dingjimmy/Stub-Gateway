@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using StubGateway.Domain;
 
-namespace StubGateway;
+namespace StubGateway.Api;
 
 /// <summary>
 /// Defines the request to create a stub.

@@ -1,4 +1,4 @@
-namespace StubGateway;
+namespace StubGateway.Domain;
 
 /// <summary>
 /// Defines an exact request match and its static response.

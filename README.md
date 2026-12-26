@@ -10,7 +10,9 @@ This repository is **specification-first**: behaviour is defined in BDD form bef
 |------|---------|
 | `docs/requirements.md` | High-level requirements, scope, and capability map |
 | `specs/` | Gherkin spec files (`.spec`) with rules and executable scenarios |
-| `src/` | Application implementation and container build |
+| `src/StubGateway/Domain/` | Stub domain models, validation, and service |
+| `src/StubGateway/Api/` | HTTP endpoints and API contracts |
+| `src/StubGateway/` | Application startup and container build |
 
 ## Working with the spec
 

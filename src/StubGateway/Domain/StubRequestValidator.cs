@@ -1,4 +1,4 @@
-namespace StubGateway;
+namespace StubGateway.Domain;
 
 internal static class StubRequestValidator
 {

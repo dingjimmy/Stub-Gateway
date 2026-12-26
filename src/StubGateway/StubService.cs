@@ -3,12 +3,43 @@ namespace StubGateway;
 /// <summary>
 /// Defines an exact request match and its static response.
 /// </summary>
-public sealed record CreateStubRequest(string? Method, string? Path, int? Status, string? Body);
+public sealed record StubDefinition(string? Method, string? Path, int? Status, string? Body);
 
 /// <summary>
-/// Describes a configured stub.
+/// Represents a configured stub.
 /// </summary>
-public sealed record StubResponse(Guid Id, string Method, string Path, int Status, string Body);
+public sealed record Stub(Guid Id, string Method, string Path, int Status, string Body);
+
+/// <summary>
+/// Identifies a field in a stub definition.
+/// </summary>
+public enum StubField
+{
+    Method,
+    Path,
+    Status,
+    Body
+}
+
+/// <summary>
+/// Represents the possible outcomes of creating a stub.
+/// </summary>
+public union StubCreationResult(StubCreated, StubExists, StubInvalid);
+
+/// <summary>
+/// A stub was created.
+/// </summary>
+public record StubCreated(Stub Stub);
+
+/// <summary>
+/// A stub already exists for the same method and path.
+/// </summary>
+public sealed record StubExists;
+
+/// <summary>
+/// The stub definition is invalid.
+/// </summary>
+public sealed record StubInvalid(IReadOnlyDictionary<StubField, string[]> Errors);
 
 /// <summary>
 /// Provides operations to register and find configured stubs.
@@ -16,19 +47,19 @@ public sealed record StubResponse(Guid Id, string Method, string Path, int Statu
 public interface IStubService
 {
     /// <summary>
-    /// Adds a stub unless its method and path are already configured.
+    /// Creates a stub or returns a duplicate or validation outcome.
     /// </summary>
-    bool TryAdd(StubResponse stub);
+    StubCreationResult Create(StubDefinition definition);
 
     /// <summary>
     /// Finds a stub by its identifier, or returns null if it does not exist.
     /// </summary>
-    StubResponse? Find(Guid id);
+    Stub? Find(Guid id);
 
     /// <summary>
     /// Finds a stub by method and path, or returns null if none matches.
     /// </summary>
-    StubResponse? Find(string method, string path);
+    Stub? Find(string method, string path);
 }
 
 /// <summary>
@@ -37,29 +68,38 @@ public interface IStubService
 public sealed class StubService : IStubService
 {
     private readonly Lock _lock = new();
-    private readonly Dictionary<Guid, StubResponse> _stubs = new();
+    private readonly Dictionary<Guid, Stub> _stubs = new();
 
     /// <summary>
-    /// Adds a stub unless its method and path are already configured.
+    /// Creates a stub or returns a duplicate or validation outcome.
     /// </summary>
-    public bool TryAdd(StubResponse stub)
+    public StubCreationResult Create(StubDefinition definition)
     {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var errors = StubRequestValidator.Validate(definition);
+        if (errors.Count > 0)
+        {
+            return new StubInvalid(errors);
+        }
+
         lock (_lock)
         {
-            if (FindMatch(stub.Method, stub.Path) is not null)
+            if (FindMatch(definition.Method!, definition.Path!) is not null)
             {
-                return false;
+                return new StubExists();
             }
 
+            var stub = new Stub(Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!);
             _stubs.Add(stub.Id, stub);
-            return true;
+            return new StubCreated(stub);
         }
     }
 
     /// <summary>
     /// Finds a stub by its identifier, or returns null if it does not exist.
     /// </summary>
-    public StubResponse? Find(Guid id)
+    public Stub? Find(Guid id)
     {
         lock (_lock)
         {
@@ -70,7 +110,7 @@ public sealed class StubService : IStubService
     /// <summary>
     /// Finds a stub by method and path, or returns null if none matches.
     /// </summary>
-    public StubResponse? Find(string method, string path)
+    public Stub? Find(string method, string path)
     {
         lock (_lock)
         {
@@ -78,7 +118,7 @@ public sealed class StubService : IStubService
         }
     }
 
-    private StubResponse? FindMatch(string method, string path) =>
+    private Stub? FindMatch(string method, string path) =>
         _stubs.Values.FirstOrDefault(stub =>
             string.Equals(stub.Method, method, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(stub.Path, path, StringComparison.Ordinal));

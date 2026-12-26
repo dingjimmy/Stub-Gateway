@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StubGateway/StubGateway.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StubGateway.AcceptanceTests/StubGateway.AcceptanceTests.csproj" />
   </Folder>

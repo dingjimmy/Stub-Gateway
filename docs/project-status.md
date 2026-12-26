@@ -4,7 +4,7 @@
 
 - All **9 capability areas** have specs and matching acceptance-test files.
 - The **38 spec examples** have corresponding test cases.
-- **7 tests** exercise real container/service behavior; **31 are skipped placeholders** marked "Not yet implemented".
+- **7 spec examples** exercise real container/service behavior; **31 are skipped placeholders** marked "Not yet implemented".
 
 | Capability | Tests | Active | Skipped |
 |------------|------:|-------:|--------:|
@@ -39,19 +39,16 @@ than a configured stub response. Skipped tests contain scenario comments and no 
 ## Latest validation
 
 The first method/path acceptance example failed because stub registration returned `404`,
-then passed after implementation. The example and four run-service regression tests passed:
+then passed after implementation. After the service refactor, the method/path and
+run-service acceptance tests passed:
 
 ```sh
 dotnet test tests/StubGateway.AcceptanceTests/StubGateway.AcceptanceTests.csproj --filter 'FullyQualifiedName~StubGateway.AcceptanceTests.RunStubService|FullyQualifiedName=StubGateway.AcceptanceTests.DefineStubs.AStubIsIdentifiedByHowIncomingRequestsAreMatched.MatchByHttpMethodAndPath' --verbosity minimal
-dotnet build StubGateway.slnx --verbosity minimal
-dotnet build src/StubGateway/StubGateway.csproj --verbosity minimal
-dotnet test tests/StubGateway.AcceptanceTests/StubGateway.AcceptanceTests.csproj --verbosity minimal
 ```
 
-Results: **5 passed, 0 failed** in the filtered test run; the full suite reported
-**7 passed, 0 failed, 31 skipped**. Both builds succeeded with **0 warnings and 0 errors**.
-The solution currently includes the acceptance-test project only; the acceptance
-fixture builds the runtime into the container image.
+Results: **5 passed, 0 failed**. The acceptance fixture builds the runtime into a
+container image. Before the refactor, the full suite reported **7 passed, 0 failed,
+31 skipped**.
 
 The previous `sg docker` workaround is no longer needed in this session.
 

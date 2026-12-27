@@ -224,19 +224,52 @@ public class StubsCanMatchRequestHeadersWhenSpecified : IClassFixture<ContainerF
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Stubs can match request body content when specified")]
-public class StubsCanMatchRequestBodyContentWhenSpecified
+public class StubsCanMatchRequestBodyContentWhenSpecified : IClassFixture<ContainerFixture>
 {
-    [Example("Match JSON body", skip: "Not yet implemented")]
-    public Task MatchJsonBody()
-    {
-        // Given a stub matches POST /webhook with body containing "event":"order.created" and response status 202
-        // When a client sends POST http://localhost:9090/webhook with body {"event":"order.created"}
-        // Then the client receives HTTP status 202
-        // When a client sends POST http://localhost:9090/webhook with body {"event":"order.cancelled"}
-        // Then the client receives HTTP status 404
-        // And the response indicates no matching stub was found
+    private readonly ContainerFixture _fixture;
 
-        return Task.CompletedTask;
+    public StubsCanMatchRequestBodyContentWhenSpecified(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Match JSON body")]
+    public async Task MatchJsonBody()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub matches POST /webhook with body containing "event":"order.created" and response status 202
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/webhook",
+            bodyContains = "\"event\":\"order.created\"",
+            status = 202,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends POST http://localhost:9090/webhook with body {"event":"order.created"}
+        using var matchingResponse = await client.PostAsJsonAsync("/webhook", new { @event = "order.created" });
+
+        // Then the client receives HTTP status 202
+        Assert.Equal(HttpStatusCode.Accepted, matchingResponse.StatusCode);
+
+        // When a client sends POST http://localhost:9090/webhook with body {"event":"order.cancelled"}
+        using var unmatchedResponse = await client.PostAsJsonAsync("/webhook", new { @event = "order.cancelled" });
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, unmatchedResponse.StatusCode);
+
+        // And the response indicates no matching stub was found
+        Assert.Contains(
+            "no matching stub",
+            await unmatchedResponse.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
     }
 }
 

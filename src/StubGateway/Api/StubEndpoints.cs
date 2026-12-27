@@ -1,17 +1,30 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using StubGateway.Domain;
+using System.Text.Json.Serialization;
 
 namespace StubGateway.Api;
 
 /// <summary>
 /// Defines the request to create a stub.
 /// </summary>
-public sealed record CreateStubRequest(string? Method, string? Path, int? Status, string? Body);
+public sealed record CreateStubRequest(
+    string? Method,
+    string? Path,
+    int? Status,
+    string? Body,
+    Dictionary<string, string?>? Query = null);
 
 /// <summary>
 /// Describes a configured stub in the management API.
 /// </summary>
-public sealed record StubResponse(Guid Id, string Method, string Path, int Status, string Body);
+public sealed record StubResponse(
+    Guid Id,
+    string Method,
+    string Path,
+    int Status,
+    string Body,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyDictionary<string, string?>? Query = null);
 
 public static class StubEndpoints
 {
@@ -20,12 +33,12 @@ public static class StubEndpoints
         app.MapPost("/__admin/stubs", Results<Created<StubResponse>, ValidationProblem, Conflict<string>> (
             CreateStubRequest request, IStubService stubs) =>
         {
-            var definition = new StubDefinition(request.Method, request.Path, request.Status, request.Body);
+            var definition = new StubDefinition(request.Method, request.Path, request.Status, request.Body, request.Query);
 
             return stubs.Create(definition) switch
             {
                 StubCreated(var stub) => TypedResults.Created($"/__admin/stubs/{stub.Id}", ToResponse(stub)),
-                StubExists => TypedResults.Conflict("A stub already exists for this method and path."),
+                StubExists => TypedResults.Conflict("A stub already exists for this method, path, and query criteria."),
                 StubInvalid(var errors) => TypedResults.ValidationProblem(ToHttpErrors(errors)),
                 null => throw new InvalidOperationException("Uninitialized stub creation result.")
             };
@@ -39,7 +52,13 @@ public static class StubEndpoints
 
         app.MapFallback("/{**path}", (HttpContext context, IStubService stubs) =>
         {
-            var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/");
+            var query = context.Request.Query.ToDictionary(
+                parameter => parameter.Key,
+                parameter => parameter.Value.ToArray(),
+                StringComparer.Ordinal);
+
+            var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/", query);
+            
             return stub is null
                 ? Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound)
                 : Results.Text(stub.Body, statusCode: stub.Status);
@@ -47,7 +66,7 @@ public static class StubEndpoints
     }
 
     private static StubResponse ToResponse(Stub stub) =>
-        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body);
+        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body, stub.Query);
 
     private static Dictionary<string, string[]> ToHttpErrors(IReadOnlyDictionary<StubField, string[]> errors) =>
         errors.ToDictionary(
@@ -57,6 +76,7 @@ public static class StubEndpoints
                 StubField.Path => "path",
                 StubField.Status => "status",
                 StubField.Body => "body",
+                StubField.Query => "query",
                 _ => throw new ArgumentOutOfRangeException(nameof(errors), error.Key, "Unknown stub field.")
             },
             error => error.Value);

@@ -1,14 +1,27 @@
+using System.Collections.Frozen;
+
 namespace StubGateway.Domain;
 
 /// <summary>
 /// Defines an exact request match and its static response.
 /// </summary>
-public sealed record StubDefinition(string? Method, string? Path, int? Status, string? Body);
+public sealed record StubDefinition(
+    string? Method,
+    string? Path,
+    int? Status,
+    string? Body,
+    IReadOnlyDictionary<string, string?>? Query = null);
 
 /// <summary>
 /// Represents a configured stub.
 /// </summary>
-public sealed record Stub(Guid Id, string Method, string Path, int Status, string Body);
+public sealed record Stub(
+    Guid Id,
+    string Method,
+    string Path,
+    int Status,
+    string Body,
+    IReadOnlyDictionary<string, string?>? Query = null);
 
 /// <summary>
 /// Identifies a field in a stub definition.
@@ -18,28 +31,9 @@ public enum StubField
     Method,
     Path,
     Status,
-    Body
+    Body,
+    Query
 }
-
-/// <summary>
-/// Represents the possible outcomes of creating a stub.
-/// </summary>
-public union StubCreationResult(StubCreated, StubExists, StubInvalid);
-
-/// <summary>
-/// A stub was created.
-/// </summary>
-public record StubCreated(Stub Stub);
-
-/// <summary>
-/// A stub already exists for the same method and path.
-/// </summary>
-public sealed record StubExists;
-
-/// <summary>
-/// The stub definition is invalid.
-/// </summary>
-public sealed record StubInvalid(IReadOnlyDictionary<StubField, string[]> Errors);
 
 /// <summary>
 /// Provides operations to register and find configured stubs.
@@ -60,6 +54,11 @@ public interface IStubService
     /// Finds a stub by method and path, or returns null if none matches.
     /// </summary>
     Stub? Find(string method, string path);
+
+    /// <summary>
+    /// Finds a stub matching the method, path, and required query parameters.
+    /// </summary>
+    Stub? Find(string method, string path, IReadOnlyDictionary<string, string?[]> query);
 }
 
 /// <summary>
@@ -68,7 +67,7 @@ public interface IStubService
 public sealed class StubService : IStubService
 {
     private readonly Lock _lock = new();
-    private readonly Dictionary<Guid, Stub> _stubs = new();
+    private readonly List<Stub> _stubs = [];
 
     /// <summary>
     /// Creates a stub or returns a duplicate or validation outcome.
@@ -83,15 +82,21 @@ public sealed class StubService : IStubService
             return new StubInvalid(errors);
         }
 
+        var query = definition.Query?.ToFrozenDictionary(StringComparer.Ordinal);
+
         lock (_lock)
         {
-            if (FindMatch(definition.Method!, definition.Path!) is not null)
+            if (_stubs.Any(stub =>
+                MatchesMethodAndPath(stub, definition.Method!, definition.Path!) &&
+                SameQueryCriteria(stub.Query, query)))
             {
                 return new StubExists();
             }
 
-            var stub = new Stub(Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!);
-            _stubs.Add(stub.Id, stub);
+            var stub = new Stub(
+                Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!,
+                query);
+            _stubs.Add(stub);
             return new StubCreated(stub);
         }
     }
@@ -103,7 +108,7 @@ public sealed class StubService : IStubService
     {
         lock (_lock)
         {
-            return _stubs.GetValueOrDefault(id);
+            return _stubs.FirstOrDefault(stub => stub.Id == id);
         }
     }
 
@@ -118,8 +123,33 @@ public sealed class StubService : IStubService
         }
     }
 
+    /// <summary>
+    /// Finds a stub matching the method, path, and required query parameters.
+    /// </summary>
+    public Stub? Find(string method, string path, IReadOnlyDictionary<string, string?[]> query)
+    {
+        lock (_lock)
+        {
+            return _stubs.FirstOrDefault(stub =>
+                MatchesMethodAndPath(stub, method, path) &&
+                (stub.Query is null || stub.Query.All(required =>
+                    query.TryGetValue(required.Key, out var values) &&
+                    values.Any(value => string.Equals(value, required.Value, StringComparison.Ordinal)))));
+        }
+    }
+
     private Stub? FindMatch(string method, string path) =>
-        _stubs.Values.FirstOrDefault(stub =>
-            string.Equals(stub.Method, method, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(stub.Path, path, StringComparison.Ordinal));
+        _stubs.FirstOrDefault(stub => MatchesMethodAndPath(stub, method, path));
+
+    private static bool MatchesMethodAndPath(Stub stub, string method, string path) =>
+        string.Equals(stub.Method, method, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(stub.Path, path, StringComparison.Ordinal);
+
+    private static bool SameQueryCriteria(
+        IReadOnlyDictionary<string, string?>? first,
+        IReadOnlyDictionary<string, string?>? second) =>
+        (first?.Count ?? 0) == (second?.Count ?? 0) &&
+        (first is null || first.All(parameter =>
+            second is not null && second.TryGetValue(parameter.Key, out var value) &&
+            string.Equals(parameter.Value, value, StringComparison.Ordinal)));
 }

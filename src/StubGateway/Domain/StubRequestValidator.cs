@@ -38,6 +38,12 @@ internal static class StubRequestValidator
             errors[StubField.Body] = ["A response body is required; use an empty string for no body."];
         }
 
+        if (request.Query is not null &&
+            request.Query.Any(parameter => string.IsNullOrEmpty(parameter.Key) || parameter.Value is null))
+        {
+            errors[StubField.Query] = ["Query parameters require a non-empty name and a value."];
+        }
+
         return errors;
     }
 

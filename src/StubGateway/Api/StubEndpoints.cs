@@ -81,6 +81,9 @@ public static class StubEndpoints
                 };
             });
 
+        app.MapDelete("/__admin/stubs/{id:guid}", Results<NoContent, NotFound> (Guid id, IStubService stubs) =>
+            stubs.Delete(id) ? TypedResults.NoContent() : TypedResults.NotFound());
+
         app.MapFallback("/{**path}", HandleStubRequestAsync);
     }
 

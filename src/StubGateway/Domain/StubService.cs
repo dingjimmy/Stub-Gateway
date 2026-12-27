@@ -59,6 +59,11 @@ public interface IStubService
     StubUpdateResult Update(Guid id, StubDefinition definition);
 
     /// <summary>
+    /// Removes a stub by its identifier and returns whether it existed.
+    /// </summary>
+    bool Delete(Guid id);
+
+    /// <summary>
     /// Finds a stub by its identifier, or returns null if it does not exist.
     /// </summary>
     Stub? Find(Guid id);
@@ -177,6 +182,24 @@ public sealed class StubService : IStubService
                 query, headers, definition.BodyContains, responseHeaders);
             _stubs[index] = updated;
             return new StubUpdated(updated);
+        }
+    }
+
+    /// <summary>
+    /// Removes a stub by its identifier and returns whether it existed.
+    /// </summary>
+    public bool Delete(Guid id)
+    {
+        lock (_lock)
+        {
+            var index = _stubs.FindIndex(stub => stub.Id == id);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _stubs.RemoveAt(index);
+            return true;
         }
     }
 

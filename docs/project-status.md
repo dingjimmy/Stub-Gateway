@@ -3,7 +3,7 @@
 ## Coverage
 
 - All **9 capability areas** have specs and matching acceptance-test files.
-- All **40 spec examples** have corresponding test cases.
+- Of the **47 spec examples**, 40 have corresponding test cases. The seven query-specificity examples do not yet have tests.
 - **12 tests** exercise real container/service behavior; **28 are skipped placeholders** marked "Not yet implemented".
 
 | Capability | Tests | Active | Skipped |
@@ -29,6 +29,8 @@ acceptance tests; the remaining scenarios are not yet verified. The
 [container build](../src/StubGateway/Dockerfile) uses .NET 11 SDK and ASP.NET runtime
 images. Recordings, configuration lifecycle, and workspaces are not implemented.
 Both projects target `net11.0`.
+Overlapping query matches currently use registration order; specificity-based
+selection and ambiguity reporting are not implemented.
 The acceptance-test project currently references coverlet.collector 10.1.1,
 Microsoft.NET.Test.Sdk 18.13.0, Microsoft.Playwright 1.66.1, xunit 2.9.3, and
 xunit.runner.visualstudio 4.0.2.
@@ -39,19 +41,21 @@ than a configured stub response. Skipped tests contain scenario comments and no 
 
 ## Latest validation
 
-The distinct-query acceptance example first failed because a second stub with the
-same method and path was rejected. After updating matching, the full suite was run:
+The full suite was run after adding ability to match stubs by query parameter:
 
 ```sh
 dotnet test StubGateway.slnx --verbosity minimal
 ```
 
 Results: **12 passed, 0 failed, 28 skipped**. The acceptance fixture builds the runtime
-into a container image.
-
-The previous `sg docker` workaround is no longer needed in this session.
+into a container image. The seven query-specificity examples do not yet have tests.
 
 ## Pick up next
 
-1. Review the distinct-query implementation.
-2. Implement the remaining capabilities one example at a time.
+Currently working on the **Define stubs** capability.
+
+1. Select the next acceptance example placeholder test in the `DefineStubsTest.cs` file.
+2. Replace the placeholder with actual test code
+3. Confirm the test fails
+4. Implement the behaviour specified in the example
+5. Confirm the test passes.

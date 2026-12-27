@@ -13,7 +13,8 @@ public sealed record CreateStubRequest(
     int? Status,
     string? Body,
     Dictionary<string, string?>? Query = null,
-    Dictionary<string, string?>? Headers = null);
+    Dictionary<string, string?>? Headers = null,
+    string? BodyContains = null);
 
 /// <summary>
 /// Describes a configured stub in the management API.
@@ -27,7 +28,9 @@ public sealed record StubResponse(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyDictionary<string, string?>? Query = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyDictionary<string, string?>? Headers = null);
+    IReadOnlyDictionary<string, string?>? Headers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? BodyContains = null);
 
 public static class StubEndpoints
 {
@@ -37,7 +40,8 @@ public static class StubEndpoints
             CreateStubRequest request, IStubService stubs) =>
         {
             var definition = new StubDefinition(
-                request.Method, request.Path, request.Status, request.Body, request.Query, request.Headers);
+                request.Method, request.Path, request.Status, request.Body, request.Query, request.Headers,
+                request.BodyContains);
 
             return stubs.Create(definition) switch
             {
@@ -54,7 +58,7 @@ public static class StubEndpoints
             return stub is null ? TypedResults.NotFound() : TypedResults.Ok(ToResponse(stub));
         });
 
-        app.MapFallback("/{**path}", (HttpContext context, IStubService stubs) =>
+        app.MapFallback("/{**path}", async (HttpContext context, IStubService stubs) =>
         {
             var query = context.Request.Query.ToDictionary(
                 parameter => parameter.Key,
@@ -64,8 +68,11 @@ public static class StubEndpoints
                 header => header.Key,
                 header => (string?)header.Value.ToString(),
                 StringComparer.OrdinalIgnoreCase);
+            using var reader = new StreamReader(context.Request.Body);
+            var requestBody = await reader.ReadToEndAsync(context.RequestAborted);
 
-            var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/", query, headers);
+            var stub = stubs.Find(
+                context.Request.Method, context.Request.Path.Value ?? "/", query, headers, requestBody);
             
             return stub is null
                 ? Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound)
@@ -74,7 +81,7 @@ public static class StubEndpoints
     }
 
     private static StubResponse ToResponse(Stub stub) =>
-        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body, stub.Query, stub.Headers);
+        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body, stub.Query, stub.Headers, stub.BodyContains);
 
     private static Dictionary<string, string[]> ToHttpErrors(IReadOnlyDictionary<StubField, string[]> errors) =>
         errors.ToDictionary(

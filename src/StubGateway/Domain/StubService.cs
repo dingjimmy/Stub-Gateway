@@ -11,7 +11,8 @@ public sealed record StubDefinition(
     int? Status,
     string? Body,
     IReadOnlyDictionary<string, string?>? Query = null,
-    IReadOnlyDictionary<string, string?>? Headers = null);
+    IReadOnlyDictionary<string, string?>? Headers = null,
+    string? BodyContains = null);
 
 /// <summary>
 /// Represents a configured stub.
@@ -23,7 +24,8 @@ public sealed record Stub(
     int Status,
     string Body,
     IReadOnlyDictionary<string, string?>? Query = null,
-    IReadOnlyDictionary<string, string?>? Headers = null);
+    IReadOnlyDictionary<string, string?>? Headers = null,
+    string? BodyContains = null);
 
 /// <summary>
 /// Identifies a field in a stub definition.
@@ -71,6 +73,16 @@ public interface IStubService
         string path,
         IReadOnlyDictionary<string, string?[]> query,
         IReadOnlyDictionary<string, string?> headers);
+
+    /// <summary>
+    /// Finds a stub matching the method, path, query parameters, headers, and body content.
+    /// </summary>
+    Stub? Find(
+        string method,
+        string path,
+        IReadOnlyDictionary<string, string?[]> query,
+        IReadOnlyDictionary<string, string?> headers,
+        string requestBody);
 }
 
 /// <summary>
@@ -102,14 +114,15 @@ public sealed class StubService : IStubService
             if (_stubs.Any(stub =>
                 MatchesMethodAndPath(stub, definition.Method!, definition.Path!) &&
                 SameQueryCriteria(stub.Query, query) &&
-                SameHeaderCriteria(stub.Headers, headers)))
+                SameHeaderCriteria(stub.Headers, headers) &&
+                string.Equals(stub.BodyContains, definition.BodyContains, StringComparison.Ordinal)))
             {
                 return new StubExists();
             }
 
             var stub = new Stub(
                 Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!,
-                query, headers);
+                query, headers, definition.BodyContains);
             _stubs.Add(stub);
             return new StubCreated(stub);
         }
@@ -151,6 +164,17 @@ public sealed class StubService : IStubService
         string path,
         IReadOnlyDictionary<string, string?[]> query,
         IReadOnlyDictionary<string, string?> headers)
+        => Find(method, path, query, headers, string.Empty);
+
+    /// <summary>
+    /// Finds a stub matching the method, path, query parameters, headers, and body content.
+    /// </summary>
+    public Stub? Find(
+        string method,
+        string path,
+        IReadOnlyDictionary<string, string?[]> query,
+        IReadOnlyDictionary<string, string?> headers,
+        string requestBody)
     {
         lock (_lock)
         {
@@ -161,7 +185,9 @@ public sealed class StubService : IStubService
                     values.Any(value => string.Equals(value, required.Value, StringComparison.Ordinal)))) &&
                 (stub.Headers is null || stub.Headers.All(required =>
                     headers.TryGetValue(required.Key, out var value) &&
-                    string.Equals(value, required.Value, StringComparison.Ordinal))));
+                    string.Equals(value, required.Value, StringComparison.Ordinal))) &&
+                (stub.BodyContains is null ||
+                    requestBody.Contains(stub.BodyContains, StringComparison.Ordinal)));
         }
     }
 

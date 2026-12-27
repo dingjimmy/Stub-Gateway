@@ -18,13 +18,17 @@ Feature: Define stubs that map requests to predetermined responses
 
   Rule: Stubs can match query strings when specified
 
-    Example: Match required query parameters
+    Example: Match by query parameters
       Given a stub matches GET /search?q=hello with response body "results-for-hello"
       When a client sends GET http://localhost:9090/search?q=hello
       Then the client receives response body "results-for-hello"
-      When a client sends GET http://localhost:9090/search?q=world
-      Then the client receives HTTP status 404
-      And the response indicates no matching stub was found
+
+    Example: Different query parameters on the same path are distinct
+      Given a stub matches GET /search?q=hello with response status 200 and body "results-for-hello"
+      And a stub matches GET /search?q=world with response status 200 and body "results-for-world"
+      When a client sends GET requests to /search?q=hello and /search?q=world
+      Then the client receives HTTP status 200 and body "results-for-hello" for the hello request
+      And the client receives HTTP status 200 and body "results-for-world" for the world request
 
   Rule: Stubs can match request headers when specified
 
@@ -67,6 +71,13 @@ Feature: Define stubs that map requests to predetermined responses
       Given the stub service is running on port 9090
       And no stub matches GET /unknown
       When a client sends GET http://localhost:9090/unknown
+      Then the client receives HTTP status 404
+      And the response indicates no matching stub was found
+
+    Example: No stub configured for different query parameters
+      Given the stub service is running on port 9090
+      And a stub matches GET /search?q=hello with response body "results-for-hello"
+      When a client sends GET http://localhost:9090/search?q=world
       Then the client receives HTTP status 404
       And the response indicates no matching stub was found
 

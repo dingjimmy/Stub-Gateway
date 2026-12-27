@@ -3,8 +3,7 @@
 ## Coverage
 
 - All **9 capability areas** have specs and matching acceptance-test files.
-- The **39 spec examples** have corresponding test coverage, though query examples
-  have been split into separate tests and spec alignment is deferred.
+- All **40 spec examples** have corresponding test cases.
 - **12 tests** exercise real container/service behavior; **28 are skipped placeholders** marked "Not yet implemented".
 
 | Capability | Tests | Active | Skipped |

@@ -317,15 +317,33 @@ public class EachStubDefinesACompleteHttpResponse : IClassFixture<ContainerFixtu
 
     }
 
-    [Example("Return empty body", skip: "Not yet implemented")]
-    public Task ReturnEmptyBody()
+    [Example("Return empty body")]
+    public async Task ReturnEmptyBody()
     {
-        // Given a stub for DELETE /session/abc returns status 204 with no body
-        // When a client sends DELETE http://localhost:9090/session/abc
-        // Then the client receives HTTP status 204
-        // And the response has an empty body
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // And a stub for DELETE /session/abc returns status 204 with no body
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "DELETE",
+            path = "/session/abc",
+            status = 204,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends DELETE http://localhost:9090/session/abc
+        using var response = await client.DeleteAsync("/session/abc");
+
+        // Then the client receives HTTP status 204
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        // And the response has an empty body
+        Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync());
+
     }
 }
 

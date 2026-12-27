@@ -37,4 +37,5 @@ curl -i http://localhost:9090/payments/123
 Registration returns `201 Created` with a `Location` for the stub, `400` for invalid
 input, or `409` if the method and path are already configured. Stubs are held in memory
 and lost on restart. `/health`, `/status`, and `/__admin` paths are reserved.
+Unmatched requests return `404` with a message indicating that no stub matched.
 Request matching by query, headers, body, and path patterns is not yet implemented.

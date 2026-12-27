@@ -41,7 +41,7 @@ public static class StubEndpoints
         {
             var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/");
             return stub is null
-                ? Results.NotFound()
+                ? Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound)
                 : Results.Text(stub.Body, statusCode: stub.Status);
         });
     }

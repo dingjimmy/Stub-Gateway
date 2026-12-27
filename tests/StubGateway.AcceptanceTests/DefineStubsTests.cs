@@ -275,18 +275,46 @@ public class StubsCanMatchRequestBodyContentWhenSpecified : IClassFixture<Contai
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Each stub defines a complete HTTP response")]
-public class EachStubDefinesACompleteHttpResponse
+public class EachStubDefinesACompleteHttpResponse : IClassFixture<ContainerFixture>
 {
-    [Example("Return status, headers, and body", skip: "Not yet implemented")]
-    public Task ReturnStatusHeadersAndBody()
-    {
-        // Given a stub for GET /profile returns status 200, header Content-Type: application/json, and body {"id":1}
-        // When a client sends GET http://localhost:9090/profile
-        // Then the client receives HTTP status 200
-        // And the response includes header Content-Type: application/json
-        // And the response body is {"id":1}
+    private readonly ContainerFixture _fixture;
 
-        return Task.CompletedTask;
+    public EachStubDefinesACompleteHttpResponse(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Return status, headers, and body")]
+    public async Task ReturnStatusHeadersAndBody()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub for GET /profile returns status 200, header Content-Type: application/json, and body {"id":1}
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/profile",
+            status = 200,
+            responseHeaders = new Dictionary<string, string> { ["Content-Type"] = "application/json" },
+            body = "{\"id\":1}"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends GET http://localhost:9090/profile
+        using var response = await client.GetAsync("/profile");
+
+        // Then the client receives HTTP status 200
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // And the response includes header Content-Type: application/json
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+
+        // And the response body is {"id":1}
+        Assert.Equal("{\"id\":1}", await response.Content.ReadAsStringAsync());
+
     }
 
     [Example("Return empty body", skip: "Not yet implemented")]

@@ -61,6 +61,26 @@ public static class StubEndpoints
             return stub is null ? TypedResults.NotFound() : TypedResults.Ok(ToResponse(stub));
         });
 
+        app.MapPut(
+            "/__admin/stubs/{id:guid}",
+            Results<NoContent, NotFound, ValidationProblem, Conflict<string>> (
+                Guid id, CreateStubRequest request, IStubService stubs) =>
+            {
+                var definition = new StubDefinition(
+                    request.Method, request.Path, request.Status, request.Body, request.Query, request.Headers,
+                    request.BodyContains, request.ResponseHeaders);
+
+                return stubs.Update(id, definition) switch
+                {
+                    StubUpdated => TypedResults.NoContent(),
+                    StubNotFound => TypedResults.NotFound(),
+                    StubInvalid(var errors) => TypedResults.ValidationProblem(ToHttpErrors(errors)),
+                    StubExists => TypedResults.Conflict(
+                        "A stub already exists for this method, path, and query criteria."),
+                    null => throw new InvalidOperationException("Uninitialized stub update result.")
+                };
+            });
+
         app.MapFallback("/{**path}", HandleStubRequestAsync);
     }
 

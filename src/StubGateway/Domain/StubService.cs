@@ -54,6 +54,11 @@ public interface IStubService
     StubCreationResult Create(StubDefinition definition);
 
     /// <summary>
+    /// Replaces a stub by its identifier or returns a duplicate or validation outcome.
+    /// </summary>
+    StubUpdateResult Update(Guid id, StubDefinition definition);
+
+    /// <summary>
     /// Finds a stub by its identifier, or returns null if it does not exist.
     /// </summary>
     Stub? Find(Guid id);
@@ -129,6 +134,49 @@ public sealed class StubService : IStubService
                 query, headers, definition.BodyContains, responseHeaders);
             _stubs.Add(stub);
             return new StubCreated(stub);
+        }
+    }
+
+    /// <summary>
+    /// Replaces a stub by its identifier or returns a duplicate or validation outcome.
+    /// </summary>
+    public StubUpdateResult Update(Guid id, StubDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var errors = StubRequestValidator.Validate(definition);
+        if (errors.Count > 0)
+        {
+            return new StubInvalid(errors);
+        }
+
+        var query = definition.Query?.ToFrozenDictionary(StringComparer.Ordinal);
+        var headers = definition.Headers?.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+        var responseHeaders = definition.ResponseHeaders?.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+        lock (_lock)
+        {
+            var index = _stubs.FindIndex(stub => stub.Id == id);
+            if (index < 0)
+            {
+                return new StubNotFound();
+            }
+
+            if (_stubs.Any(stub =>
+                stub.Id != id &&
+                MatchesMethodAndPath(stub, definition.Method!, definition.Path!) &&
+                SameQueryCriteria(stub.Query, query) &&
+                SameHeaderCriteria(stub.Headers, headers) &&
+                string.Equals(stub.BodyContains, definition.BodyContains, StringComparison.Ordinal)))
+            {
+                return new StubExists();
+            }
+
+            var updated = new Stub(
+                id, definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!,
+                query, headers, definition.BodyContains, responseHeaders);
+            _stubs[index] = updated;
+            return new StubUpdated(updated);
         }
     }
 

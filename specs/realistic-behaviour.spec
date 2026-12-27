@@ -13,9 +13,9 @@ Feature: Replicate realistic third-party behaviour beyond a single static respon
       Then the client receives HTTP status 200
 
     Example: After the sequence is exhausted behaviour follows policy
-      Given a stub for GET /status has a two-response sequence and then policy "repeat last"
+      Given a stub for GET /current-temperature has a two-response sequence and then policy "repeat last"
       When the client has already received both responses once
-      And the client sends GET http://localhost:9090/status again
+      And the client sends GET http://localhost:9090/current-temperature again
       Then the client receives the same response as the second call in the sequence
 
   Rule: A stub can introduce configurable response delay

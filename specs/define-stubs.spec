@@ -81,26 +81,40 @@ Feature: Define stubs that map requests to predetermined responses
       Then the client receives HTTP status 404
       And the response indicates no matching stub was found
 
-  Rule: Stubs can be added, updated, and removed without restarting the whole suite when the service stays up
-
-    Example: Add a stub while running
-      Given the stub service is running on port 9090
-      When the operator adds a stub for GET /health returning status 200 and body "ok"
-      And a client sends GET http://localhost:9090/health
-      Then the client receives HTTP status 200 and body "ok"
+  Rule: Stub updates and removals take effect without restarting the service
 
     Example: Update changes behaviour for subsequent requests
-      Given a stub for GET /rate returns status 200 and body "1.0"
-      When the operator updates that stub to return body "2.0"
-      And a client sends GET http://localhost:9090/rate
-      Then the client receives body "2.0"
+      Given the stub service is running on port 9090
+      And a stub is configured for GET /rate with response status 200 and body "1.0"
+      When the stub is updated to return body "2.0"
+      Then subsequent GET requests to /rate receive HTTP status 200 and body "2.0"
 
     Example: Remove stops matching
-      Given a stub exists for GET /temp
-      When the operator removes that stub
-      And a client sends GET http://localhost:9090/temp
-      Then the client receives HTTP status 404
+      Given the stub service is running on port 9090
+      And a stub is configured for GET /temp with response status 200 and body "temporary"
+      When the stub is removed
+      Then subsequent GET requests to /temp receive HTTP status 404
       And the response indicates no matching stub was found
+
+  Rule: Service and administrative paths are reserved and cannot be stubbed
+
+    Example: Reject a stub for /health
+      Given the stub service is running on port 9090
+      When an attempt is made to register a stub for GET /health
+      Then the stub registration is rejected with HTTP status 400
+      And the response indicates that the path is reserved
+
+    Example: Reject a stub for /status
+      Given the stub service is running on port 9090
+      When an attempt is made to register a stub for GET /status
+      Then the stub registration is rejected with HTTP status 400
+      And the response indicates that the path is reserved
+
+    Example: Reject a stub under /__admin/
+      Given the stub service is running on port 9090
+      When an attempt is made to register a stub for GET /__admin/example
+      Then the stub registration is rejected with HTTP status 400
+      And the response indicates that the path is reserved
 
 Rule: Overlapping query matches resolve by specificity or report ambiguity
 

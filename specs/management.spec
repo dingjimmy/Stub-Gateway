@@ -3,7 +3,7 @@ Feature: Operate the system through a lightweight management experience
   Rule: An operator can view all active stubs and the service status
 
     Example: List stubs
-      Given stubs exist for GET /health and POST /pay
+      Given stubs exist for GET /catalog and POST /pay
       When the operator opens the management view
       Then the operator sees both stubs listed with their match criteria and response summary
       And the operator sees whether the HTTP listener is running and on which base URL

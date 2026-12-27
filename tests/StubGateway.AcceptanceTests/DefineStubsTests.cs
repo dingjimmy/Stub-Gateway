@@ -412,17 +412,40 @@ public class UnmatchedRequestsAreObservableFailuresForTests : IClassFixture<Cont
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Stubs can be added, updated, and removed without restarting the whole suite when the service stays up")]
-public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp
+public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixture<ContainerFixture>
 {
-    [Example("Add a stub while running", skip: "Not yet implemented")]
-    public Task AddAStubWhileRunning()
+    private readonly ContainerFixture _fixture;
+
+    public StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Add a stub while running")]
+    public async Task AddAStubWhileRunning()
     {
         // Given the stub service is running on port 9090
-        // When the operator adds a stub for GET /health returning status 200 and body "ok"
-        // And a client sends GET http://localhost:9090/health
-        // Then the client receives HTTP status 200 and body "ok"
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // When the operator adds a stub for GET /health returning status 200 and body "ok"
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/health",
+            status = 200,
+            body = "ok"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // And a client sends GET http://localhost:9090/health
+        using var response = await client.GetAsync("/health");
+
+        // Then the client receives HTTP status 200 and body "ok"
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+
     }
 
     [Example("Update changes behaviour for subsequent requests", skip: "Not yet implemented")]

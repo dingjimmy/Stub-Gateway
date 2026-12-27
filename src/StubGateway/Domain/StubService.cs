@@ -10,7 +10,8 @@ public sealed record StubDefinition(
     string? Path,
     int? Status,
     string? Body,
-    IReadOnlyDictionary<string, string?>? Query = null);
+    IReadOnlyDictionary<string, string?>? Query = null,
+    IReadOnlyDictionary<string, string?>? Headers = null);
 
 /// <summary>
 /// Represents a configured stub.
@@ -21,7 +22,8 @@ public sealed record Stub(
     string Path,
     int Status,
     string Body,
-    IReadOnlyDictionary<string, string?>? Query = null);
+    IReadOnlyDictionary<string, string?>? Query = null,
+    IReadOnlyDictionary<string, string?>? Headers = null);
 
 /// <summary>
 /// Identifies a field in a stub definition.
@@ -32,7 +34,8 @@ public enum StubField
     Path,
     Status,
     Body,
-    Query
+    Query,
+    Headers
 }
 
 /// <summary>
@@ -59,6 +62,15 @@ public interface IStubService
     /// Finds a stub matching the method, path, and required query parameters.
     /// </summary>
     Stub? Find(string method, string path, IReadOnlyDictionary<string, string?[]> query);
+
+    /// <summary>
+    /// Finds a stub matching the method, path, query parameters, and headers.
+    /// </summary>
+    Stub? Find(
+        string method,
+        string path,
+        IReadOnlyDictionary<string, string?[]> query,
+        IReadOnlyDictionary<string, string?> headers);
 }
 
 /// <summary>
@@ -83,19 +95,21 @@ public sealed class StubService : IStubService
         }
 
         var query = definition.Query?.ToFrozenDictionary(StringComparer.Ordinal);
+        var headers = definition.Headers?.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
         lock (_lock)
         {
             if (_stubs.Any(stub =>
                 MatchesMethodAndPath(stub, definition.Method!, definition.Path!) &&
-                SameQueryCriteria(stub.Query, query)))
+                SameQueryCriteria(stub.Query, query) &&
+                SameHeaderCriteria(stub.Headers, headers)))
             {
                 return new StubExists();
             }
 
             var stub = new Stub(
                 Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!,
-                query);
+                query, headers);
             _stubs.Add(stub);
             return new StubCreated(stub);
         }
@@ -127,6 +141,16 @@ public sealed class StubService : IStubService
     /// Finds a stub matching the method, path, and required query parameters.
     /// </summary>
     public Stub? Find(string method, string path, IReadOnlyDictionary<string, string?[]> query)
+        => Find(method, path, query, new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Finds a stub matching the method, path, query parameters, and headers.
+    /// </summary>
+    public Stub? Find(
+        string method,
+        string path,
+        IReadOnlyDictionary<string, string?[]> query,
+        IReadOnlyDictionary<string, string?> headers)
     {
         lock (_lock)
         {
@@ -134,7 +158,10 @@ public sealed class StubService : IStubService
                 MatchesMethodAndPath(stub, method, path) &&
                 (stub.Query is null || stub.Query.All(required =>
                     query.TryGetValue(required.Key, out var values) &&
-                    values.Any(value => string.Equals(value, required.Value, StringComparison.Ordinal)))));
+                    values.Any(value => string.Equals(value, required.Value, StringComparison.Ordinal)))) &&
+                (stub.Headers is null || stub.Headers.All(required =>
+                    headers.TryGetValue(required.Key, out var value) &&
+                    string.Equals(value, required.Value, StringComparison.Ordinal))));
         }
     }
 
@@ -146,6 +173,14 @@ public sealed class StubService : IStubService
         string.Equals(stub.Path, path, StringComparison.Ordinal);
 
     private static bool SameQueryCriteria(
+        IReadOnlyDictionary<string, string?>? first,
+        IReadOnlyDictionary<string, string?>? second) =>
+        (first?.Count ?? 0) == (second?.Count ?? 0) &&
+        (first is null || first.All(parameter =>
+            second is not null && second.TryGetValue(parameter.Key, out var value) &&
+            string.Equals(parameter.Value, value, StringComparison.Ordinal)));
+
+    private static bool SameHeaderCriteria(
         IReadOnlyDictionary<string, string?>? first,
         IReadOnlyDictionary<string, string?>? second) =>
         (first?.Count ?? 0) == (second?.Count ?? 0) &&

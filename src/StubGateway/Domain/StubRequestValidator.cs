@@ -44,6 +44,12 @@ internal static class StubRequestValidator
             errors[StubField.Query] = ["Query parameters require a non-empty name and a value."];
         }
 
+        if (request.Headers is not null &&
+            request.Headers.Any(header => string.IsNullOrEmpty(header.Key) || header.Value is null))
+        {
+            errors[StubField.Headers] = ["Headers require a non-empty name and a value."];
+        }
+
         return errors;
     }
 

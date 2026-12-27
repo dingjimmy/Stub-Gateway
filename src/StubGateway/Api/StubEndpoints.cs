@@ -12,7 +12,8 @@ public sealed record CreateStubRequest(
     string? Path,
     int? Status,
     string? Body,
-    Dictionary<string, string?>? Query = null);
+    Dictionary<string, string?>? Query = null,
+    Dictionary<string, string?>? Headers = null);
 
 /// <summary>
 /// Describes a configured stub in the management API.
@@ -24,7 +25,9 @@ public sealed record StubResponse(
     int Status,
     string Body,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyDictionary<string, string?>? Query = null);
+    IReadOnlyDictionary<string, string?>? Query = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyDictionary<string, string?>? Headers = null);
 
 public static class StubEndpoints
 {
@@ -33,7 +36,8 @@ public static class StubEndpoints
         app.MapPost("/__admin/stubs", Results<Created<StubResponse>, ValidationProblem, Conflict<string>> (
             CreateStubRequest request, IStubService stubs) =>
         {
-            var definition = new StubDefinition(request.Method, request.Path, request.Status, request.Body, request.Query);
+            var definition = new StubDefinition(
+                request.Method, request.Path, request.Status, request.Body, request.Query, request.Headers);
 
             return stubs.Create(definition) switch
             {
@@ -56,8 +60,12 @@ public static class StubEndpoints
                 parameter => parameter.Key,
                 parameter => parameter.Value.ToArray(),
                 StringComparer.Ordinal);
+            var headers = context.Request.Headers.ToDictionary(
+                header => header.Key,
+                header => (string?)header.Value.ToString(),
+                StringComparer.OrdinalIgnoreCase);
 
-            var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/", query);
+            var stub = stubs.Find(context.Request.Method, context.Request.Path.Value ?? "/", query, headers);
             
             return stub is null
                 ? Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound)
@@ -66,7 +74,7 @@ public static class StubEndpoints
     }
 
     private static StubResponse ToResponse(Stub stub) =>
-        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body, stub.Query);
+        new(stub.Id, stub.Method, stub.Path, stub.Status, stub.Body, stub.Query, stub.Headers);
 
     private static Dictionary<string, string[]> ToHttpErrors(IReadOnlyDictionary<StubField, string[]> errors) =>
         errors.ToDictionary(
@@ -77,6 +85,7 @@ public static class StubEndpoints
                 StubField.Status => "status",
                 StubField.Body => "body",
                 StubField.Query => "query",
+                StubField.Headers => "headers",
                 _ => throw new ArgumentOutOfRangeException(nameof(errors), error.Key, "Unknown stub field.")
             },
             error => error.Value);

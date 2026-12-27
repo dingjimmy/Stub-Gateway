@@ -171,19 +171,54 @@ public class StubsCanMatchQueryStringsWhenSpecified : IClassFixture<ContainerFix
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Stubs can match request headers when specified")]
-public class StubsCanMatchRequestHeadersWhenSpecified
+public class StubsCanMatchRequestHeadersWhenSpecified : IClassFixture<ContainerFixture>
 {
-    [Example("Require an Authorization header", skip: "Not yet implemented")]
-    public Task RequireAnAuthorizationHeader()
-    {
-        // Given a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
-        // When a client sends POST http://localhost:9090/orders with header Authorization: Bearer test-token
-        // Then the client receives HTTP status 201
-        // When a client sends POST http://localhost:9090/orders without header Authorization
-        // Then the client receives HTTP status 404
-        // And the response indicates no matching stub was found
+    private readonly ContainerFixture _fixture;
 
-        return Task.CompletedTask;
+    public StubsCanMatchRequestHeadersWhenSpecified(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Require an Authorization header")]
+    public async Task RequireAnAuthorizationHeader()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/orders",
+            headers = new { Authorization = "Bearer test-token" },
+            status = 201,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends POST http://localhost:9090/orders with header Authorization: Bearer test-token
+        using var matchingRequest = new HttpRequestMessage(HttpMethod.Post, "/orders");
+        matchingRequest.Headers.TryAddWithoutValidation("Authorization", "Bearer test-token");
+        using var matchingResponse = await client.SendAsync(matchingRequest);
+
+        // Then the client receives HTTP status 201
+        Assert.Equal(HttpStatusCode.Created, matchingResponse.StatusCode);
+
+        // When a client sends POST http://localhost:9090/orders without header Authorization
+        using var unmatchedResponse = await client.PostAsync("/orders", null);
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, unmatchedResponse.StatusCode);
+
+        // And the response indicates no matching stub was found
+        Assert.Contains(
+            "no matching stub",
+            await unmatchedResponse.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
     }
 }
 

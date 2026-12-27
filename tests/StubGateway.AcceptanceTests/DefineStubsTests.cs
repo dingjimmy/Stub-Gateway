@@ -170,18 +170,34 @@ public class EachStubDefinesACompleteHttpResponse
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Unmatched requests are observable failures for tests")]
-public class UnmatchedRequestsAreObservableFailuresForTests
+public class UnmatchedRequestsAreObservableFailuresForTests : IClassFixture<ContainerFixture>
 {
-    [Example("No stub configured", skip: "Not yet implemented")]
-    public Task NoStubConfigured()
+    private readonly ContainerFixture _fixture;
+
+    public UnmatchedRequestsAreObservableFailuresForTests(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("No stub configured")]
+    public async Task NoStubConfigured()
     {
         // Given the stub service is running on port 9090
-        // And no stub matches GET /unknown
-        // When a client sends GET http://localhost:9090/unknown
-        // Then the client receives HTTP status 404
-        // And the response indicates no matching stub was found
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // And no stub is configured for 'GET /unknown'
+
+        // When a client sends GET http://localhost:9090/unknown
+        using var response = await client.GetAsync("/unknown");
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // And the response indicates no matching stub was found
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("no matching stub", body, StringComparison.OrdinalIgnoreCase);
     }
 }
 

@@ -61,44 +61,61 @@ public static class StubEndpoints
             return stub is null ? TypedResults.NotFound() : TypedResults.Ok(ToResponse(stub));
         });
 
-        app.MapFallback("/{**path}", async (HttpContext context, IStubService stubs) =>
+        app.MapFallback("/{**path}", HandleStubRequestAsync);
+    }
+
+    internal static async Task<IResult> HandleHealthRequestAsync(HttpContext context, IStubService stubs)
+    {
+        var stub = await FindMatchingStubAsync(context, stubs);
+        return stub is null
+            ? Results.Text("healthy")
+            : await WriteStubResponseAsync(context, stub);
+    }
+
+    private static async Task<IResult> HandleStubRequestAsync(HttpContext context, IStubService stubs)
+    {
+        var stub = await FindMatchingStubAsync(context, stubs);
+        return stub is null
+            ? Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound)
+            : await WriteStubResponseAsync(context, stub);
+    }
+
+    private static async Task<Stub?> FindMatchingStubAsync(HttpContext context, IStubService stubs)
+    {
+        var query = context.Request.Query.ToDictionary(
+            parameter => parameter.Key,
+            parameter => parameter.Value.ToArray(),
+            StringComparer.Ordinal);
+        var headers = context.Request.Headers.ToDictionary(
+            header => header.Key,
+            header => (string?)header.Value.ToString(),
+            StringComparer.OrdinalIgnoreCase);
+        using var reader = new StreamReader(context.Request.Body);
+        var requestBody = await reader.ReadToEndAsync(context.RequestAborted);
+
+        return stubs.Find(
+            context.Request.Method, context.Request.Path.Value ?? "/", query, headers, requestBody);
+    }
+
+    private static async Task<IResult> WriteStubResponseAsync(HttpContext context, Stub stub)
+    {
+        context.Response.StatusCode = stub.Status;
+        context.Response.ContentType = "text/plain; charset=utf-8";
+        if (stub.ResponseHeaders is not null)
         {
-            var query = context.Request.Query.ToDictionary(
-                parameter => parameter.Key,
-                parameter => parameter.Value.ToArray(),
-                StringComparer.Ordinal);
-            var headers = context.Request.Headers.ToDictionary(
-                header => header.Key,
-                header => (string?)header.Value.ToString(),
-                StringComparer.OrdinalIgnoreCase);
-            using var reader = new StreamReader(context.Request.Body);
-            var requestBody = await reader.ReadToEndAsync(context.RequestAborted);
-
-            var stub = stubs.Find(
-                context.Request.Method, context.Request.Path.Value ?? "/", query, headers, requestBody);
-            
-            if (stub is null)
+            foreach (var header in stub.ResponseHeaders)
             {
-                return Results.Text("No matching stub was found.", statusCode: StatusCodes.Status404NotFound);
+                context.Response.Headers[header.Key] = header.Value;
             }
+        }
 
-            context.Response.StatusCode = stub.Status;
-            context.Response.ContentType = "text/plain; charset=utf-8";
-            if (stub.ResponseHeaders is not null)
-            {
-                foreach (var header in stub.ResponseHeaders)
-                {
-                    context.Response.Headers[header.Key] = header.Value;
-                }
-            }
+        if (stub.Status is not (
+            StatusCodes.Status204NoContent or StatusCodes.Status205ResetContent or StatusCodes.Status304NotModified))
+        {
+            await context.Response.WriteAsync(stub.Body, context.RequestAborted);
+        }
 
-            if (stub.Status is not (StatusCodes.Status204NoContent or StatusCodes.Status205ResetContent or StatusCodes.Status304NotModified))
-            {
-                await context.Response.WriteAsync(stub.Body, context.RequestAborted);
-            }
-
-            return Results.Empty;
-        });
+        return Results.Empty;
     }
 
     private static StubResponse ToResponse(Stub stub) =>

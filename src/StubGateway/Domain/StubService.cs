@@ -12,7 +12,8 @@ public sealed record StubDefinition(
     string? Body,
     IReadOnlyDictionary<string, string?>? Query = null,
     IReadOnlyDictionary<string, string?>? Headers = null,
-    string? BodyContains = null);
+    string? BodyContains = null,
+    IReadOnlyDictionary<string, string?>? ResponseHeaders = null);
 
 /// <summary>
 /// Represents a configured stub.
@@ -25,7 +26,8 @@ public sealed record Stub(
     string Body,
     IReadOnlyDictionary<string, string?>? Query = null,
     IReadOnlyDictionary<string, string?>? Headers = null,
-    string? BodyContains = null);
+    string? BodyContains = null,
+    IReadOnlyDictionary<string, string?>? ResponseHeaders = null);
 
 /// <summary>
 /// Identifies a field in a stub definition.
@@ -37,7 +39,8 @@ public enum StubField
     Status,
     Body,
     Query,
-    Headers
+    Headers,
+    ResponseHeaders
 }
 
 /// <summary>
@@ -108,6 +111,7 @@ public sealed class StubService : IStubService
 
         var query = definition.Query?.ToFrozenDictionary(StringComparer.Ordinal);
         var headers = definition.Headers?.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+        var responseHeaders = definition.ResponseHeaders?.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
         lock (_lock)
         {
@@ -122,7 +126,7 @@ public sealed class StubService : IStubService
 
             var stub = new Stub(
                 Guid.NewGuid(), definition.Method!, definition.Path!, definition.Status!.Value, definition.Body!,
-                query, headers, definition.BodyContains);
+                query, headers, definition.BodyContains, responseHeaders);
             _stubs.Add(stub);
             return new StubCreated(stub);
         }

@@ -50,6 +50,12 @@ internal static class StubRequestValidator
             errors[StubField.Headers] = ["Headers require a non-empty name and a value."];
         }
 
+        if (request.ResponseHeaders is not null &&
+            request.ResponseHeaders.Any(header => string.IsNullOrEmpty(header.Key) || header.Value is null))
+        {
+            errors[StubField.ResponseHeaders] = ["Response headers require a non-empty name and a value."];
+        }
+
         return errors;
     }
 

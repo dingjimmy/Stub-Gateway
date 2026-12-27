@@ -44,16 +44,45 @@ public class AStubIsIdentifiedByHowIncomingRequestsAreMatched : IClassFixture<Co
         Assert.Equal("paid", await response.Content.ReadAsStringAsync());
     }
 
-    [Example("Different methods on the same path are distinct", skip: "Not yet implemented")]
-    public Task DifferentMethodsOnTheSamePathAreDistinct()
+    [Example("Different methods on the same path are distinct")]
+    public async Task DifferentMethodsOnTheSamePathAreDistinct()
     {
-        // Given stubs are configured for GET /resource returning 200 and POST /resource returning 201
-        // When a client sends POST http://localhost:9090/resource
-        // Then the client receives HTTP status 201
-        // When a client sends GET http://localhost:9090/resource
-        // Then the client receives HTTP status 200
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // And a stub is configured for GET /resource returning 200
+        using var getRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/resource",
+            status = 200,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, getRegistration.StatusCode);
+
+        // And a stub is configured for POST /resource returning 201
+        using var postRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/resource",
+            status = 201,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, postRegistration.StatusCode);
+
+        // When a client sends POST http://localhost:9090/resource
+        using var postResponse = await client.PostAsync("/resource", null);
+
+        // Then the client receives HTTP status 201
+        Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
+
+        // When a client sends GET http://localhost:9090/resource
+        using var getResponse = await client.GetAsync("/resource");
+
+        // Then the client receives HTTP status 200
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
     }
 }
 

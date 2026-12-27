@@ -485,15 +485,40 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
 
     }
 
-    [Example("Remove stops matching", skip: "Not yet implemented")]
-    public Task RemoveStopsMatching()
+    [Example("Remove stops matching")]
+    public async Task RemoveStopsMatching()
     {
         // Given a stub exists for GET /temp
-        // When the operator removes that stub
-        // And a client sends GET http://localhost:9090/temp
-        // Then the client receives HTTP status 404
-        // And the response indicates no matching stub was found
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/temp",
+            status = 200,
+            body = "temporary"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        using var created = System.Text.Json.JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
+        var stubId = created.RootElement.GetProperty("id").GetGuid();
+
+        // When the operator removes that stub
+        using var removal = await client.DeleteAsync($"/__admin/stubs/{stubId}");
+        Assert.Equal(HttpStatusCode.NoContent, removal.StatusCode);
+
+        // And a client sends GET http://localhost:9090/temp
+        using var response = await client.GetAsync("/temp");
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // And the response indicates no matching stub was found
+        Assert.Contains(
+            "no matching stub",
+            await response.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
     }
 }

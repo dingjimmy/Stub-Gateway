@@ -448,15 +448,41 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
 
     }
 
-    [Example("Update changes behaviour for subsequent requests", skip: "Not yet implemented")]
-    public Task UpdateChangesBehaviourForSubsequentRequests()
+    [Example("Update changes behaviour for subsequent requests")]
+    public async Task UpdateChangesBehaviourForSubsequentRequests()
     {
         // Given a stub for GET /rate returns status 200 and body "1.0"
-        // When the operator updates that stub to return body "2.0"
-        // And a client sends GET http://localhost:9090/rate
-        // Then the client receives body "2.0"
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/rate",
+            status = 200,
+            body = "1.0"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        using var created = System.Text.Json.JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
+        var stubId = created.RootElement.GetProperty("id").GetGuid();
+
+        // When the operator updates that stub to return body "2.0"
+        using var update = await client.PutAsJsonAsync($"/__admin/stubs/{stubId}", new
+        {
+            method = "GET",
+            path = "/rate",
+            status = 200,
+            body = "2.0"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+
+        // And a client sends GET http://localhost:9090/rate
+        using var response = await client.GetAsync("/rate");
+
+        // Then the client receives body "2.0"
+        Assert.Equal("2.0", await response.Content.ReadAsStringAsync());
+
     }
 
     [Example("Remove stops matching", skip: "Not yet implemented")]

@@ -88,19 +88,84 @@ public class AStubIsIdentifiedByHowIncomingRequestsAreMatched : IClassFixture<Co
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Stubs can match query strings when specified")]
-public class StubsCanMatchQueryStringsWhenSpecified
+public class StubsCanMatchQueryStringsWhenSpecified : IClassFixture<ContainerFixture>
 {
-    [Example("Match required query parameters", skip: "Not yet implemented")]
-    public Task MatchRequiredQueryParameters()
-    {
-        // Given a stub matches GET /search?q=hello with response body "results-for-hello"
-        // When a client sends GET http://localhost:9090/search?q=hello
-        // Then the client receives response body "results-for-hello"
-        // When a client sends GET http://localhost:9090/search?q=world
-        // Then the client receives HTTP status 404
-        // And the response indicates no matching stub was found
+    private readonly ContainerFixture _fixture;
 
-        return Task.CompletedTask;
+    public StubsCanMatchQueryStringsWhenSpecified(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Match by query parameters")]
+    public async Task MatchByQueryParameters()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub is configured for "GET /search?q=hello" with response status "200" and body "results-for-hello"
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/search",
+            query = new { q = "hello" },
+            status = 200,
+            body = "results-for-hello"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends GET http://localhost:9090/search?q=hello
+        using var matchingResponse = await client.GetAsync("/search?q=hello");
+
+        // Then the client receives response body "results-for-hello"
+        Assert.Equal("results-for-hello", await matchingResponse.Content.ReadAsStringAsync());
+    }
+
+    [Example("Different query parameters on the same path are distinct")]
+    public async Task DifferentQueryParametersOnTheSamePathAreDistinct()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub is configured for "GET /search?q=hello" with response status "200" and body "results-for-hello"
+        using var helloRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/search",
+            query = new { q = "hello" },
+            status = 200,
+            body = "results-for-hello"
+        });
+        Assert.Equal(HttpStatusCode.Created, helloRegistration.StatusCode);
+
+        // And a stub is configured for "GET /search?q=world" with response status "200" and body "results-for-world"
+        using var worldRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/search",
+            query = new { q = "world" },
+            status = 200,
+            body = "results-for-world"
+        });
+        Assert.Equal(HttpStatusCode.Created, worldRegistration.StatusCode);
+
+        // When a client sends GET requests to /search?q=hello and /search?q=world
+        using var helloResponse = await client.GetAsync("/search?q=hello");
+        using var worldResponse = await client.GetAsync("/search?q=world");
+
+        // Then the client receives HTTP status 200 and body "results-for-hello" for the hello request
+        Assert.Equal(HttpStatusCode.OK, helloResponse.StatusCode);
+        var helloBody = await helloResponse.Content.ReadAsStringAsync();
+        Assert.Equal("results-for-hello", helloBody);
+
+        // And the client receives HTTP status 200 and body "results-for-world" for the world request
+        Assert.Equal(HttpStatusCode.OK, worldResponse.StatusCode);
+        var worldBody = await worldResponse.Content.ReadAsStringAsync();
+        Assert.Equal("results-for-world", worldBody);
     }
 }
 
@@ -191,6 +256,36 @@ public class UnmatchedRequestsAreObservableFailuresForTests : IClassFixture<Cont
 
         // When a client sends GET http://localhost:9090/unknown
         using var response = await client.GetAsync("/unknown");
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // And the response indicates no matching stub was found
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("no matching stub", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Example("No stub configured for different query parameters")]
+    public async Task NoMatchForDifferentQueryParameters()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub is configured for "GET /search?q=hello" with response body "results-for-hello"
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/search",
+            query = new { q = "hello" },
+            status = 200,
+            body = "results-for-hello"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends request to same path, but with different query parameters
+        using var response = await client.GetAsync("/search?q=world");
 
         // Then the client receives HTTP status 404
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

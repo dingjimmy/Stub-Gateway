@@ -101,3 +101,50 @@ Feature: Define stubs that map requests to predetermined responses
       And a client sends GET http://localhost:9090/temp
       Then the client receives HTTP status 404
       And the response indicates no matching stub was found
+
+Rule: Overlapping query matches resolve by specificity or report ambiguity
+
+    Example: A query-specific stub takes precedence over a fallback
+      Given a stub matches GET /search and returns "all results"
+      And a stub matches GET /search?q=books and returns "book results"
+      When a client sends GET /search?q=books
+      Then the response body is "book results"
+      When a client sends GET /search?q=music
+      Then the response body is "all results"
+
+    Example: A stub requiring additional parameters takes precedence
+      Given a stub matches GET /search?q=books and returns "book results"
+      And a stub matches GET /search?q=books&lang=fr and returns "French book results"
+      When a client sends GET /search?q=books&lang=fr
+      Then the response body is "French book results"
+
+    Example: Different equally specific parameters are ambiguous
+      Given a stub matches GET /search?q=books
+      And a stub matches GET /search?lang=fr
+      When a client sends GET /search?q=books&lang=fr
+      Then the response indicates an ambiguous stub match
+
+    Example: Different values of a repeated parameter are ambiguous
+      Given a stub matches GET /search?q=books
+      And a stub matches GET /search?q=music
+      When a client sends GET /search?q=books&q=music
+      Then the response indicates an ambiguous stub match
+
+    Example: A stub requiring both repeated values takes precedence
+      Given a stub matches GET /search?q=books and returns "book results"
+      And a stub matches GET /search?q=music and returns "music results"
+      And a stub requires both q=books and q=music and returns "combined results"
+      When a client sends GET /search?q=books&q=music
+      Then the response body is "combined results"
+
+    Example: A stub requiring repeated values matches without an unrelated parameter
+      Given a stub requires both q=books and q=music and returns "combined results"
+      And a stub matches GET /search?q=books&lang=fr and returns "French book results"
+      When a client sends GET /search?q=books&q=music
+      Then the response body is "combined results"
+
+    Example: Incomparable requirements are ambiguous
+      Given a stub requires both q=books and q=music
+      And a stub matches GET /search?q=books&lang=fr
+      When a client sends GET /search?q=books&q=music&lang=fr
+      Then the response indicates an ambiguous stub match

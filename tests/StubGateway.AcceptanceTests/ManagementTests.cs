@@ -9,7 +9,7 @@ public class AnOperatorCanViewAllActiveStubsAndTheServiceStatus
     [Example("List stubs", skip: "Not yet implemented")]
     public Task ListStubs()
     {
-        // Given stubs exist for GET /health and POST /pay
+        // Given stubs exist for GET /catalog and POST /pay
         // When the operator opens the management view
         // Then the operator sees both stubs listed with their match criteria and response summary
         // And the operator sees whether the HTTP listener is running and on which base URL

@@ -411,51 +411,25 @@ public class UnmatchedRequestsAreObservableFailuresForTests : IClassFixture<Cont
 }
 
 [Feature("Define stubs that map requests to predetermined responses")]
-[Rule("Stubs can be added, updated, and removed without restarting the whole suite when the service stays up")]
-public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixture<ContainerFixture>
+[Rule("Stub updates and removals take effect without restarting the service")]
+public class StubUpdatesAndRemovalsTakeEffectWithoutRestartingTheService : IClassFixture<ContainerFixture>
 {
     private readonly ContainerFixture _fixture;
 
-    public StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp(ContainerFixture fixture)
+    public StubUpdatesAndRemovalsTakeEffectWithoutRestartingTheService(ContainerFixture fixture)
     {
         _fixture = fixture;
     }
 
-    [Example("Add a stub while running")]
-    public async Task AddAStubWhileRunning()
+    [Example("Update changes behaviour for subsequent requests")]
+    public async Task UpdateChangesBehaviourForSubsequentRequests()
     {
         // Given the stub service is running on port 9090
         await using var container = await _fixture.StartContainerAsync();
         using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
         await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        // When the operator adds a stub for GET /health returning status 200 and body "ok"
-        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
-        {
-            method = "GET",
-            path = "/health",
-            status = 200,
-            body = "ok"
-        });
-        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
-
-        // And a client sends GET http://localhost:9090/health
-        using var response = await client.GetAsync("/health");
-
-        // Then the client receives HTTP status 200 and body "ok"
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("ok", await response.Content.ReadAsStringAsync());
-
-    }
-
-    [Example("Update changes behaviour for subsequent requests")]
-    public async Task UpdateChangesBehaviourForSubsequentRequests()
-    {
-        // Given a stub for GET /rate returns status 200 and body "1.0"
-        await using var container = await _fixture.StartContainerAsync();
-        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
-        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
-
+        // And a stub is configured for GET /rate with response status 200 and body "1.0"
         using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
         {
             method = "GET",
@@ -467,7 +441,7 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
         using var created = System.Text.Json.JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
         var stubId = created.RootElement.GetProperty("id").GetGuid();
 
-        // When the operator updates that stub to return body "2.0"
+        // When the stub is updated to return body "2.0"
         using var update = await client.PutAsJsonAsync($"/__admin/stubs/{stubId}", new
         {
             method = "GET",
@@ -477,22 +451,21 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
         });
         Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
 
-        // And a client sends GET http://localhost:9090/rate
+        // Then subsequent GET requests to /rate receive HTTP status 200 and body "2.0"
         using var response = await client.GetAsync("/rate");
-
-        // Then the client receives body "2.0"
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("2.0", await response.Content.ReadAsStringAsync());
-
     }
 
     [Example("Remove stops matching")]
     public async Task RemoveStopsMatching()
     {
-        // Given a stub exists for GET /temp
+        // Given the stub service is running on port 9090
         await using var container = await _fixture.StartContainerAsync();
         using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
         await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
+        // And a stub is configured for GET /temp with response status 200 and body "temporary"
         using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
         {
             method = "GET",
@@ -504,14 +477,12 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
         using var created = System.Text.Json.JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
         var stubId = created.RootElement.GetProperty("id").GetGuid();
 
-        // When the operator removes that stub
+        // When the stub is removed
         using var removal = await client.DeleteAsync($"/__admin/stubs/{stubId}");
         Assert.Equal(HttpStatusCode.NoContent, removal.StatusCode);
 
-        // And a client sends GET http://localhost:9090/temp
+        // Then subsequent GET requests to /temp receive HTTP status 404
         using var response = await client.GetAsync("/temp");
-
-        // Then the client receives HTTP status 404
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         // And the response indicates no matching stub was found
@@ -519,7 +490,6 @@ public class StubsCanBeAddedUpdatedAndRemovedWhileTheServiceStaysUp : IClassFixt
             "no matching stub",
             await response.Content.ReadAsStringAsync(),
             StringComparison.OrdinalIgnoreCase);
-
     }
 }
 

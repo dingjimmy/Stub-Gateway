@@ -495,17 +495,41 @@ public class StubUpdatesAndRemovalsTakeEffectWithoutRestartingTheService : IClas
 
 [Feature("Define stubs that map requests to predetermined responses")]
 [Rule("Service and administrative paths are reserved and cannot be stubbed")]
-public class ServiceAndAdministrativePathsAreReservedAndCannotBeStubbed
+public class ServiceAndAdministrativePathsAreReservedAndCannotBeStubbed : IClassFixture<ContainerFixture>
 {
-    [Example("Reject a stub for /health", skip: "Not yet implemented")]
-    public Task RejectStubForHealth()
+    private readonly ContainerFixture _fixture;
+
+    public ServiceAndAdministrativePathsAreReservedAndCannotBeStubbed(ContainerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Example("Reject a stub for /health")]
+    public async Task RejectStubForHealth()
     {
         // Given the stub service is running on port 9090
-        // When an attempt is made to register a stub for GET /health
-        // Then the stub registration is rejected with HTTP status 400
-        // And the response indicates that the path is reserved
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // When an attempt is made to register a stub for GET /health
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "GET",
+            path = "/health",
+            status = 200,
+            body = "stubbed"
+        });
+
+        // Then the stub registration is rejected with HTTP status 400
+        Assert.Equal(HttpStatusCode.BadRequest, registration.StatusCode);
+
+        // And the response indicates that the path is reserved
+        Assert.Contains(
+            "reserved",
+            await registration.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
     }
 
     [Example("Reject a stub for /status", skip: "Not yet implemented")]

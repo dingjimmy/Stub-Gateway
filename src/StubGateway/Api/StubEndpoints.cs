@@ -87,14 +87,6 @@ public static class StubEndpoints
         app.MapFallback("/{**path}", HandleStubRequestAsync);
     }
 
-    internal static async Task<IResult> HandleHealthRequestAsync(HttpContext context, IStubService stubs)
-    {
-        var stub = await FindMatchingStubAsync(context, stubs);
-        return stub is null
-            ? Results.Text("healthy")
-            : await WriteStubResponseAsync(context, stub);
-    }
-
     private static async Task<IResult> HandleStubRequestAsync(HttpContext context, IStubService stubs)
     {
         var stub = await FindMatchingStubAsync(context, stubs);

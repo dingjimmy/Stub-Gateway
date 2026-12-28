@@ -7,8 +7,7 @@ builder.Services.AddSingleton<IStubService, StubService>();
 
 var app = builder.Build();
 
-app.MapGet("/health", (HttpContext context, IStubService stubs) =>
-    StubEndpoints.HandleHealthRequestAsync(context, stubs));
+app.MapGet("/health", () => Results.Text("healthy"));
 app.MapGet(
     "/status",
     () =>

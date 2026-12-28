@@ -16,7 +16,8 @@ internal static class StubRequestValidator
         {
             errors[StubField.Path] = ["An absolute path without a query string or fragment is required."];
         }
-        else if (request.Path.Equals("/status", StringComparison.OrdinalIgnoreCase) ||
+        else if (request.Path.Equals("/health", StringComparison.OrdinalIgnoreCase) ||
+                 request.Path.Equals("/status", StringComparison.OrdinalIgnoreCase) ||
                  request.Path.Equals("/__admin", StringComparison.OrdinalIgnoreCase) ||
                  request.Path.StartsWith("/__admin/", StringComparison.OrdinalIgnoreCase))
         {

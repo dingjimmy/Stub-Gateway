@@ -25,7 +25,7 @@ The `.spec` files are not executed directly. Handwritten xUnit acceptance tests 
 
 ## Status
 
-The containerized service exposes `/health`, `/status`, and an initial in-memory stub API.
+The containerized service exposes `/health`, `/status`, and an in-memory stub API.
 See [project status](docs/project-status.md) for implemented and pending scenarios.
 
 ## Running the service
@@ -50,17 +50,23 @@ curl -i http://localhost:9090/payments/123
 ```
 
 Registration returns `201 Created` with a `Location` for the stub, `400` for invalid
-input, or `409` if the same method, path, and query criteria are already configured.
+input, or `409` if a stub with the same method, path, query, header, and body-match
+criteria is already configured.
 Stubs are held in memory and lost on restart. `/health`, `/status`, and `/__admin` paths are reserved.
 Unmatched requests return `404` with a message indicating that no stub matched.
 
 To require query parameters, add a `query` object to the registration request, for
 example `"query":{"q":"hello"}`. All configured parameters must match; additional
 parameters are allowed. A repeated parameter matches if any value matches.
-Currently, when multiple stubs match a request, the first registered match responds.
-Specificity-based selection and ambiguity reporting are planned but not implemented.
 An empty `query` object is equivalent to omitting it.
-Request matching by headers, body, and path patterns is not yet implemented.
+
+To require request headers, add a `headers` object, for example
+`"headers":{"X-Tenant":"north"}`. All configured headers must match; header names
+are case-insensitive and values must match exactly. To match part of a request body,
+set `bodyContains` to the required text fragment. When multiple stubs match a
+request, the first registered match responds. Query-specificity selection and
+ambiguity reporting are planned but not implemented. Path-pattern matching is not
+yet implemented.
 
 ## Running tests
 

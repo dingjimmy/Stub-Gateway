@@ -208,16 +208,52 @@ public class StubsCanMatchRequestHeadersWhenSpecified : IClassFixture<ContainerF
         Assert.Equal(HttpStatusCode.Created, matchingResponse.StatusCode);
     }
 
-    [Example("Different header values on the same path are distinct", skip: "Not yet implemented")]
-    public Task DifferentHeaderValuesOnTheSamePathAreDistinct()
+    [Example("Different header values on the same path are distinct")]
+    public async Task DifferentHeaderValuesOnTheSamePathAreDistinct()
     {
-        // Given a stub matches POST /orders with header X-Tenant: north and response status 201 and body "north-order"
-        // And a stub matches POST /orders with header X-Tenant: south and response status 202 and body "south-order"
-        // When a client sends POST requests to /orders with header X-Tenant: north and X-Tenant: south
-        // Then the client receives HTTP status 201 and body "north-order" for the north request
-        // And the client receives HTTP status 202 and body "south-order" for the south request
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
 
-        return Task.CompletedTask;
+        // And a stub matches POST /orders with header X-Tenant: north and response status 201 and body "north-order"
+        using var northRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/orders",
+            headers = new Dictionary<string, string?> { ["X-Tenant"] = "north" },
+            status = 201,
+            body = "north-order"
+        });
+        Assert.Equal(HttpStatusCode.Created, northRegistration.StatusCode);
+
+        // And a stub matches POST /orders with header X-Tenant: south and response status 202 and body "south-order"
+        using var southRegistration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/orders",
+            headers = new Dictionary<string, string?> { ["X-Tenant"] = "south" },
+            status = 202,
+            body = "south-order"
+        });
+        Assert.Equal(HttpStatusCode.Created, southRegistration.StatusCode);
+
+        // When a client sends POST requests to /orders with header X-Tenant: north and X-Tenant: south
+        using var northRequest = new HttpRequestMessage(HttpMethod.Post, "/orders");
+        northRequest.Headers.TryAddWithoutValidation("X-Tenant", "north");
+        using var northResponse = await client.SendAsync(northRequest);
+
+        using var southRequest = new HttpRequestMessage(HttpMethod.Post, "/orders");
+        southRequest.Headers.TryAddWithoutValidation("X-Tenant", "south");
+        using var southResponse = await client.SendAsync(southRequest);
+
+        // Then the client receives HTTP status 201 and body "north-order" for the north request
+        Assert.Equal(HttpStatusCode.Created, northResponse.StatusCode);
+        Assert.Equal("north-order", await northResponse.Content.ReadAsStringAsync());
+
+        // And the client receives HTTP status 202 and body "south-order" for the south request
+        Assert.Equal(HttpStatusCode.Accepted, southResponse.StatusCode);
+        Assert.Equal("south-order", await southResponse.Content.ReadAsStringAsync());
     }
 }
 

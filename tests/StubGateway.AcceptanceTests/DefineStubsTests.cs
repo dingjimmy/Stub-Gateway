@@ -180,8 +180,8 @@ public class StubsCanMatchRequestHeadersWhenSpecified : IClassFixture<ContainerF
         _fixture = fixture;
     }
 
-    [Example("Require an Authorization header")]
-    public async Task RequireAnAuthorizationHeader()
+    [Example("Match by header")]
+    public async Task MatchByHeader()
     {
         // Given the stub service is running on port 9090
         await using var container = await _fixture.StartContainerAsync();
@@ -206,19 +206,18 @@ public class StubsCanMatchRequestHeadersWhenSpecified : IClassFixture<ContainerF
 
         // Then the client receives HTTP status 201
         Assert.Equal(HttpStatusCode.Created, matchingResponse.StatusCode);
+    }
 
-        // When a client sends POST http://localhost:9090/orders without header Authorization
-        using var unmatchedResponse = await client.PostAsync("/orders", null);
+    [Example("Different header values on the same path are distinct", skip: "Not yet implemented")]
+    public Task DifferentHeaderValuesOnTheSamePathAreDistinct()
+    {
+        // Given a stub matches POST /orders with header X-Tenant: north and response status 201 and body "north-order"
+        // And a stub matches POST /orders with header X-Tenant: south and response status 202 and body "south-order"
+        // When a client sends POST requests to /orders with header X-Tenant: north and X-Tenant: south
+        // Then the client receives HTTP status 201 and body "north-order" for the north request
+        // And the client receives HTTP status 202 and body "south-order" for the south request
 
-        // Then the client receives HTTP status 404
-        Assert.Equal(HttpStatusCode.NotFound, unmatchedResponse.StatusCode);
-
-        // And the response indicates no matching stub was found
-        Assert.Contains(
-            "no matching stub",
-            await unmatchedResponse.Content.ReadAsStringAsync(),
-            StringComparison.OrdinalIgnoreCase);
-
+        return Task.CompletedTask;
     }
 }
 
@@ -407,6 +406,38 @@ public class UnmatchedRequestsAreObservableFailuresForTests : IClassFixture<Cont
         // And the response indicates no matching stub was found
         var body = await response.Content.ReadAsStringAsync();
         Assert.Contains("no matching stub", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Example("No stub configured for different headers")]
+    public async Task NoStubConfiguredForDifferentHeaders()
+    {
+        // Given the stub service is running on port 9090
+        await using var container = await _fixture.StartContainerAsync();
+        using var client = new HttpClient { BaseAddress = container.HealthUri, Timeout = TimeSpan.FromSeconds(5) };
+        await client.WaitForOkResponseBodyAsync(container.HealthUri, TimeSpan.FromSeconds(30));
+
+        // And a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
+        using var registration = await client.PostAsJsonAsync("/__admin/stubs", new
+        {
+            method = "POST",
+            path = "/orders",
+            headers = new { Authorization = "Bearer test-token" },
+            status = 201,
+            body = ""
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        // When a client sends POST http://localhost:9090/orders without header Authorization
+        using var response = await client.PostAsync("/orders", null);
+
+        // Then the client receives HTTP status 404
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // And the response indicates no matching stub was found
+        Assert.Contains(
+            "no matching stub",
+            await response.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
     }
 }
 

@@ -32,13 +32,17 @@ Feature: Define stubs that map requests to predetermined responses
 
   Rule: Stubs can match request headers when specified
 
-    Example: Require an Authorization header
+    Example: Match by header
       Given a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
       When a client sends POST http://localhost:9090/orders with header Authorization: Bearer test-token
       Then the client receives HTTP status 201
-      When a client sends POST http://localhost:9090/orders without header Authorization
-      Then the client receives HTTP status 404
-      And the response indicates no matching stub was found
+
+    Example: Different header values on the same path are distinct
+      Given a stub matches POST /orders with header X-Tenant: north and response status 201 and body "north-order"
+      And a stub matches POST /orders with header X-Tenant: south and response status 202 and body "south-order"
+      When a client sends POST requests to /orders with header X-Tenant: north and X-Tenant: south
+      Then the client receives HTTP status 201 and body "north-order" for the north request
+      And the client receives HTTP status 202 and body "south-order" for the south request
 
   Rule: Stubs can match request body content when specified
 
@@ -78,6 +82,13 @@ Feature: Define stubs that map requests to predetermined responses
       Given the stub service is running on port 9090
       And a stub matches GET /search?q=hello with response body "results-for-hello"
       When a client sends GET http://localhost:9090/search?q=world
+      Then the client receives HTTP status 404
+      And the response indicates no matching stub was found
+
+    Example: No stub configured for different headers
+      Given the stub service is running on port 9090
+      And a stub matches POST /orders with header Authorization: Bearer test-token and response status 201
+      When a client sends POST http://localhost:9090/orders without header Authorization
       Then the client receives HTTP status 404
       And the response indicates no matching stub was found
 
